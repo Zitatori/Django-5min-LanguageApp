@@ -1857,9 +1857,6 @@ msgstr "生徒として参加予定を解除"
 #~ msgid "Select a language"
 #~ msgstr "言語を選択"
 
-#~ msgid "Cancel"
-#~ msgstr "キャンセル"
-
 #~ msgid "5-minute lesson room"
 #~ msgstr "5分レッスンルーム"
 
