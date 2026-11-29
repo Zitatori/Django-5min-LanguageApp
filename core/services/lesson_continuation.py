@@ -106,11 +106,24 @@ def accept_extension(match_id, now=None):
     return match.end_at
 
 
-def move_to_next_tutor(match_id, now=None):
+def waiting_tutors(match, limit=5):
+    """Free tutors in this language, longest waiting first, for the student to pick."""
+    from core.views.student import _previous_conversation_count
+    student = match.request.student
+    rows = []
+    for tutor in other_tutors(match).select_related('user').order_by('online_since', 'pk')[:limit]:
+        user = tutor.user
+        rows.append({'id': tutor.pk, 'name': user.first_name or user.username,
+                     'previous': _previous_conversation_count(student, tutor)})
+    return rows
+
+
+def move_to_next_tutor(match_id, now=None, tutor_id=None):
     """Reserve another tutor in the same language, then end the current call.
 
-    Returns the new request, or None when nobody is free or points are short.
-    The current lesson keeps running when this returns None.
+    With tutor_id only that tutor is tried. Returns the new request, or None
+    when nobody is free or points are short; the current lesson then keeps
+    running.
     """
     now = now or timezone.now()
     with transaction.atomic():
@@ -122,7 +135,10 @@ def move_to_next_tutor(match_id, now=None):
             return None
         from core.views.student import _claim_tutor_for_match
         new_request = None
-        for tutor in other_tutors(match).order_by('?')[:5]:
+        candidates = other_tutors(match)
+        if tutor_id is not None:
+            candidates = candidates.filter(pk=tutor_id)
+        for tutor in candidates.order_by('?')[:5]:
             if _claim_tutor_for_match(tutor):
                 new_request = QuickLessonRequest.objects.create(
                     student=match.request.student, language=match.request.language,

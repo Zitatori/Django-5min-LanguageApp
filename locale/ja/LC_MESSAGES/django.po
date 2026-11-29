@@ -1830,6 +1830,12 @@ msgstr "今は空いている講師がほかにいません。"
 msgid "Your tutor cannot extend this time."
 msgstr "今回は講師が延長できません。"
 
+msgid "This tutor is no longer free. Pick another one."
+msgstr "この講師はもうつながれません。別の講師を選んでください。"
+
+msgid "Edit private notes"
+msgstr "自分用メモを編集"
+
 #~ msgid "Step 1"
 #~ msgstr "ステップ1"
 

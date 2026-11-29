@@ -172,7 +172,10 @@
   <p class="lr-continue-title">{% trans 'Want to keep talking?' %}</p>
   <div class="lr-continue-actions">
     <button type="button" class="btn btn-sunny" id="extend-btn" hidden>⏱ {% trans '+5 min with this tutor' %} <small>1pt</small></button>
-    <button type="button" class="btn" id="next-tutor-btn" hidden>🔁 <span id="next-tutor-label"></span></button>
+  </div>
+  <div id="next-tutors" class="lr-next" hidden>
+    <p class="lr-next-title">🔁 {% trans 'Talk with another tutor' %}</p>
+    <ul class="lr-next-list" id="next-tutor-list"></ul>
   </div>
   <p class="lr-continue-note" id="continue-note" role="status"></p>
   {% else %}
@@ -376,7 +379,21 @@
   .lr-continue-actions small, .lr-continue-title small { font-weight: 800; opacity: .75; }
   .lr-continue-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink-soft); }
   .lr-continue-note:empty { display: none; }
-  #extend-ask[hidden] { display: none; }
+  #extend-ask[hidden], .lr-next[hidden] { display: none; }
+  .lr-next { display: grid; gap: 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
+  .lr-next-title { margin: 0; font-weight: 900; }
+  .lr-next-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
+  .lr-next-tutor {
+    width: 100%; margin: 0; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; text-align: left;
+    padding: 8px 12px; background: var(--sky); color: var(--ink); border: 2px solid var(--ink); border-radius: 14px;
+    font: inherit; font-weight: 800; cursor: pointer;
+  }
+  .lr-next-tutor:hover:not(:disabled) { background: var(--sun-soft); }
+  .lr-next-tutor:disabled { opacity: .6; cursor: wait; }
+  .lr-next-avatar { width: 32px; height: 32px; display: grid; place-items: center; background: var(--cloud); border: 2px solid var(--ink); border-radius: 50%; font-weight: 900; }
+  .lr-next-name { display: grid; min-width: 0; overflow-wrap: anywhere; }
+  .lr-next-name small { color: var(--ink-soft); font-weight: 700; }
+  .lr-next-go { color: var(--blue); font-weight: 900; white-space: nowrap; }
   #wrap-up:not([hidden]) {
     position: fixed; top: calc(var(--lr-top, 66px) + 70px); left: calc(var(--lr-left) + 24px); right: 24px; z-index: 90;
     margin: 0 auto; max-width: 520px; padding: 8px 16px; text-align: center; font-weight: 900;
@@ -568,9 +585,9 @@ document.addEventListener('submit', function(e) {
   let movingOn = false;  // a next-tutor request is in flight: the timer must not end the call
   const continuePanel = document.getElementById("continue-panel");
   function postForm(url, body) {
-    const fd = new FormData();
-    Object.entries(body || {}).forEach(([k, v]) => fd.append(k, v));
-    return fetch(url, {method:'POST', headers:{'X-CSRFToken':getCsrf()}, credentials:'same-origin', body:fd});
+    // URL-encoded, never an empty multipart body: the server rejects that with 400.
+    return fetch(url, {method:'POST', headers:{'X-CSRFToken':getCsrf()}, credentials:'same-origin',
+                       body:new URLSearchParams(body || {})});
   }
   function hideContinue() {
     continuePanel.hidden = true;
@@ -578,19 +595,36 @@ document.addEventListener('submit', function(e) {
   }
   {% if is_student %}
   const extendBtn = document.getElementById("extend-btn");
-  const nextBtn = document.getElementById("next-tutor-btn");
+  const nextBox = document.getElementById("next-tutors");
+  const nextList = document.getElementById("next-tutor-list");
+  const talkLabel = "{% trans 'Talk' as js_talk %}{{ js_talk|escapejs }}";
+  function renderTutors(tutors) {
+    nextList.replaceChildren();
+    tutors.forEach(t => {
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "lr-next-tutor"; btn.dataset.tutorId = t.id;
+      const avatar = document.createElement("span"); avatar.className = "lr-next-avatar"; avatar.textContent = (t.name || "?").slice(0, 1).toUpperCase();
+      const name = document.createElement("span"); name.className = "lr-next-name"; name.textContent = t.name;
+      const note = document.createElement("small"); note.textContent = t.note; name.appendChild(note);
+      const go = document.createElement("span"); go.className = "lr-next-go"; go.textContent = talkLabel + " →";
+      btn.append(avatar, name, go);
+      btn.addEventListener("click", () => moveTo(t.id));
+      li.appendChild(btn); nextList.appendChild(li);
+    });
+    nextBox.hidden = tutors.length === 0;
+  }
   const continueNote = document.getElementById("continue-note");
   async function offerContinue() {
     if (continueOffered) return;
     continueOffered = true;
-    extendBtn.disabled = false; nextBtn.disabled = false; continueNote.textContent = "";
+    extendBtn.disabled = false; continueNote.textContent = "";
     try {
       const res = await fetch("{% url 'lesson_continue_options' match.id %}", {credentials:'same-origin'});
       const opts = await res.json();
       if (!continueOffered) return;
       extendBtn.hidden = !opts.can_pay;
-      nextBtn.hidden = !(opts.can_pay && opts.other_tutors > 0);
-      document.getElementById("next-tutor-label").textContent = "{% trans 'Talk with another tutor' as js_next %}{{ js_next|escapejs }}" + " (" + opts.other_tutors + ")";
+      renderTutors(opts.can_pay ? (opts.tutors || []) : []);
       if (!opts.can_pay) continueNote.innerHTML = "{% trans 'You need 1 point to keep going.' as js_need %}{{ js_need|escapejs }} <a href=\"{% url 'purchase_points' %}\" target=\"_blank\" rel=\"noopener\">{% trans 'Get points' as js_get %}{{ js_get|escapejs }}</a>";
       if (opts.extension_pending) { extendBtn.disabled = true; continueNote.textContent = "{% trans 'Waiting for your tutor to answer…' as js_wait %}{{ js_wait|escapejs }}"; }
       continuePanel.hidden = false;
@@ -602,24 +636,32 @@ document.addEventListener('submit', function(e) {
     const res = await postForm("{% url 'lesson_extend' match.id %}", {action:'request'}).catch(() => null);
     if (!res || !res.ok) { continueNote.textContent = "{% trans 'The lesson could not be extended.' as js_fail %}{{ js_fail|escapejs }}"; }
   });
-  nextBtn.addEventListener("click", async () => {
-    nextBtn.disabled = true; extendBtn.disabled = true;
+  async function moveTo(tutorId) {
+    if (movingOn) return;
     movingOn = true;
+    nextList.querySelectorAll("button").forEach(b => b.disabled = true);
+    extendBtn.disabled = true;
     continueNote.textContent = "{% trans 'Finding your next tutor…' as js_find %}{{ js_find|escapejs }}";
-    const res = await postForm("{% url 'lesson_next_tutor' match.id %}").catch(() => null);
+    const res = await postForm("{% url 'lesson_next_tutor' match.id %}", {tutor_id: tutorId}).catch(() => null);
     const data = res && res.ok ? await res.json() : null;
     if (!data || !data.url) {
       movingOn = false;
       if (Date.now() >= timerTarget) { endLesson("timeup"); return; }
-      continueNote.textContent = "{% trans 'No other tutor is free right now.' as js_none %}{{ js_none|escapejs }}";
-      nextBtn.hidden = true; extendBtn.disabled = false;
+      continueNote.textContent = "{% trans 'This tutor is no longer free. Pick another one.' as js_gone %}{{ js_gone|escapejs }}";
+      extendBtn.disabled = false;
+      // Refresh the list so tutors who were just taken disappear.
+      try {
+        const opts = await (await fetch("{% url 'lesson_continue_options' match.id %}", {credentials:'same-origin'})).json();
+        renderTutors(opts.can_pay ? (opts.tutors || []) : []);
+        if (!(opts.tutors || []).length) continueNote.textContent = "{% trans 'No other tutor is free right now.' as js_none %}{{ js_none|escapejs }}";
+      } catch (e) { nextBox.hidden = true; }
       return;
     }
     callEnded = true;
     window.removeEventListener('pagehide', sendEndLessonBeacon);
     cleanupCall();
     window.location.href = data.url;
-  });
+  }
   function onExtendRequest() {}
   function onExtendDeclined() {
     continueNote.textContent = "{% trans 'Your tutor cannot extend this time.' as js_dec %}{{ js_dec|escapejs }}";

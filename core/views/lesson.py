@@ -95,7 +95,8 @@ def lesson_room(request, match_id: int):
             pass
 
     if is_student:
-        after_lesson_url = reverse('lesson_rating', args=[match.id])
+        # Rating and notes are written later from the lesson history.
+        after_lesson_url = reverse('create_request')
         previous_notes = []
         is_first_session = False
     else:
@@ -160,6 +161,11 @@ def lesson_rating(request, match_id: int):
 
     if not completed_lessons().filter(pk=match.pk).exists():
         return redirect('create_request')
+    # Opened from the lesson history: go back there afterwards.
+    from django.utils.http import url_has_allowed_host_and_scheme
+    back = request.POST.get('next') or request.GET.get('next') or ''
+    if not url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        back = reverse('create_request')
     if request.method == "POST":
         try:
             rating = int(request.POST.get("rating", 0))
@@ -178,9 +184,9 @@ def lesson_rating(request, match_id: int):
             )
         if updates:
             QuickLessonMatch.objects.filter(pk=match.pk).update(**updates)
-        return redirect("create_request")
+        return redirect(back)
 
-    return render(request, "core/lesson_rating.html", {"match": match, "learning_progress": learning_progress(request.user, match.request.language.code), "full_lesson": (match.end_at-match.started_at).total_seconds() >= 295})
+    return render(request, "core/lesson_rating.html", {"match": match, "back_url": back, "learning_progress": learning_progress(request.user, match.request.language.code), "full_lesson": (match.end_at-match.started_at).total_seconds() >= 295})
 
 
 @login_required
@@ -240,13 +246,19 @@ def _participant_match(request, match_id):
 @login_required
 def lesson_continue_options(request, match_id: int):
     """What the student can do when the lesson is almost over."""
-    from core.services.lesson_continuation import can_pay, other_tutors
+    from django.utils.translation import gettext
+    from core.services.lesson_continuation import can_pay, waiting_tutors
     match, role = _participant_match(request, match_id)
     if role != 'student':
         return HttpResponseForbidden()
+    tutors = waiting_tutors(match)
+    for tutor in tutors:
+        tutor['note'] = (gettext('Previous conversations: %(count)s') % {'count': tutor['previous']}
+                         if tutor['previous'] else gettext('First time'))
     return JsonResponse({
         'can_pay': can_pay(match),
-        'other_tutors': other_tutors(match).count(),
+        'other_tutors': len(tutors),
+        'tutors': tutors,
         'extension_pending': bool(match.extension_requested_at),
     })
 
@@ -286,7 +298,11 @@ def lesson_next_tutor(request, match_id: int):
     match, role = _participant_match(request, match_id)
     if role != 'student':
         return HttpResponseForbidden()
-    new_request = cont.move_to_next_tutor(match.pk)
+    try:
+        tutor_id = int(request.POST['tutor_id']) if request.POST.get('tutor_id') else None
+    except ValueError:
+        return JsonResponse({'ok': False}, status=400)
+    new_request = cont.move_to_next_tutor(match.pk, tutor_id=tutor_id)
     if new_request is None:
         return JsonResponse({'ok': False}, status=409)
     cont.broadcast(match.pk, {'type': 'partner_moved_on'})

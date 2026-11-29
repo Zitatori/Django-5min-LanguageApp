@@ -377,6 +377,7 @@ table th { color: var(--ink-soft); }
 .rec-tutor, .rec-mine { display: grid; gap: 10px; padding: 12px 14px; border-radius: 18px; }
 .rec-tutor { background: var(--sky); }
 .rec-mine { background: var(--cloud); border: 2px dashed var(--line); }
+.rec-rate { justify-self: start; margin: 0; }
 .rec-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
 .rec-item { display: grid; gap: 2px; }
 .rec strong { font-size: 13px; font-weight: 900; color: var(--ink-soft); }

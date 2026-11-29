@@ -150,6 +150,39 @@ class NextTutorTests(ContinuationFixture, TestCase):
         self.client.force_login(self.student.user)
         self.assertEqual(self.client.post(reverse('lesson_next_tutor', args=[self.match.pk])).status_code, 409)
 
+    def test_options_list_each_waiting_tutor_longest_waiting_first(self):
+        later = self.other_tutor('later-tutor')
+        first = self.other_tutor('first-tutor')
+        TutorProfile.objects.filter(pk=first.pk).update(online_since=timezone.now()-timedelta(minutes=5))
+        self.client.force_login(self.student.user)
+        data = self.client.get(reverse('lesson_continue_options', args=[self.match.pk])).json()
+        self.assertEqual([t['id'] for t in data['tutors']], [first.pk, later.pk])
+        self.assertEqual(data['tutors'][0]['name'], 'first-tutor')
+        self.assertIn(data['tutors'][0]['note'], ('First time', '初めて'))
+
+    def test_student_picks_a_tutor_from_the_list(self):
+        self.other_tutor('not-picked')
+        picked = self.other_tutor('picked')
+        self.client.force_login(self.student.user)
+        response = self.client.post(reverse('lesson_next_tutor', args=[self.match.pk]), {'tutor_id': picked.pk})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(QuickLessonMatch.objects.filter(tutor=picked).exists())
+
+    def test_a_tutor_taken_meanwhile_keeps_the_lesson_running(self):
+        taken = self.other_tutor()
+        TutorProfile.objects.filter(pk=taken.pk).update(is_online=False)
+        self.client.force_login(self.student.user)
+        response = self.client.post(reverse('lesson_next_tutor', args=[self.match.pk]), {'tutor_id': taken.pk})
+        self.assertEqual(response.status_code, 409)
+        self.match.refresh_from_db()
+        self.assertGreater(self.match.end_at, timezone.now())
+
+    def test_room_sends_the_student_back_to_lessons_not_to_the_rating_page(self):
+        self.client.force_login(self.student.user)
+        page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
+        self.assertEqual(page.context['after_lesson_url'], reverse('create_request'))
+        self.assertContains(page, 'new URLSearchParams')
+
     def test_room_shows_continue_buttons_to_student_and_answer_buttons_to_tutor(self):
         self.client.force_login(self.student.user)
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))

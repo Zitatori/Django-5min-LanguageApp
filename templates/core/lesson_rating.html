@@ -29,13 +29,13 @@
         <p class="rt-feedback-display">{{ match.student_feedback }}</p>
       {% endif %}
       <form method="post" class="rt-form">
-        {% csrf_token %}
+        {% csrf_token %}<input type="hidden" name="next" value="{{ back_url }}">
         {% include "core/_private_note_input.html" %}
         <button type="submit" class="btn">{% trans "Save" %}</button>
       </form>
     {% else %}
       <form method="post" id="rating-form" class="rt-form">
-        {% csrf_token %}
+        {% csrf_token %}<input type="hidden" name="next" value="{{ back_url }}">
         <div class="rating-options" role="radiogroup" aria-label="{% trans 'Rate this lesson' %}">
           {% for value in "12345" %}
             <label class="rating-option" for="star{{ value }}" data-value="{{ value }}">
@@ -61,7 +61,7 @@
 
         {% include "core/_private_note_input.html" %}
         <button type="submit" class="btn rating-submit">{% trans "Save" %}</button>
-        <a href="{% url 'home' %}" class="rt-skip">{% trans "Skip" %}</a>
+        <a href="{{ back_url }}" class="rt-skip">{% trans "Skip" %}</a>
       </form>
     {% endif %}
   </section>
