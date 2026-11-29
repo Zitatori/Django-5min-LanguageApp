@@ -2011,9 +2011,6 @@ msgstr "Participation en tant qu'élève — annuler"
 #~ msgid "Select a language"
 #~ msgstr "Choisissez une langue"
 
-#~ msgid "Cancel"
-#~ msgstr "Annuler"
-
 #~ msgid "5-minute lesson room"
 #~ msgstr "Salle de leçon de 5 minutes"
 

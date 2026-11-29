@@ -1989,9 +1989,6 @@ msgstr "Asistiré como estudiante — cancelar"
 #~ msgid "Select a language"
 #~ msgstr "Selecciona un idioma"
 
-#~ msgid "Cancel"
-#~ msgstr "Cancelar"
-
 #~ msgid "5-minute lesson room"
 #~ msgstr "Sala de clase de 5 minutos"
 
