@@ -32,6 +32,7 @@ form.addEventListener('submit', async event => {
     <div class="rec-row"><strong>{% trans "Your rating" %}</strong><span class="rec-stars">{% if match.student_rating %}<span aria-hidden="true">{% for star in "12345" %}{% if forloop.counter <= match.student_rating %}★{% else %}☆{% endif %}{% endfor %}</span> {{ match.student_rating }} / 5{% else %}—{% endif %}</span></div>
     <div class="rec-item"><strong>{% trans "Your comment" %}</strong><div class="rec-text">{{ match.student_feedback|default:"—" }}</div></div>
     <div class="rec-item"><strong>🔒 {% trans "Private notes" %}</strong><small>{% trans "Not shared with your tutor" %}</small><div class="rec-text">{{ match.student_private_note|default:"—" }}</div></div>
+    <a class="btn btn-sm rec-rate" href="{% url 'lesson_rating' match.id %}?next={{ request.get_full_path|urlencode }}">{% if match.student_rating %}✏️ {% trans "Edit private notes" %}{% else %}⭐ {% trans "Rate this lesson" %}{% endif %}</a>
   </div>
   {% endif %}
 </div>

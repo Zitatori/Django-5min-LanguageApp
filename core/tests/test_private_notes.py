@@ -27,6 +27,15 @@ class PrivateNoteTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
         self.assertEqual(self.client.post(self.url, {'private_note': 'Changed'}).status_code, 404)
 
+    def test_history_links_to_rate_later_and_returns_there(self):
+        history = self.client.get(reverse('create_request'))
+        self.assertContains(history, self.url + '?next=')
+        back = reverse('create_request') + '?tab=history'
+        response = self.client.post(self.url, {'rating': '4', 'next': back})
+        self.assertRedirects(response, back, fetch_redirect_response=False)
+        response = self.client.post(self.url, {'private_note': 'x', 'next': 'https://evil.example/'})
+        self.assertRedirects(response, reverse('create_request'), fetch_redirect_response=False)
+
     def test_note_can_be_updated_after_rating_without_changing_feedback(self):
         self.client.post(self.url, {'rating': '5', 'feedback': 'Thank you', 'private_note': 'Original'})
         self.assertContains(self.client.get(self.url), 'name="private_note"')

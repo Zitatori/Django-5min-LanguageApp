@@ -1984,6 +1984,12 @@ msgstr "Aucun autre tuteur n'est libre pour le moment."
 msgid "Your tutor cannot extend this time."
 msgstr "Ton tuteur ne peut pas prolonger cette fois."
 
+msgid "This tutor is no longer free. Pick another one."
+msgstr "Ce tuteur n'est plus disponible. Choisissez-en un autre."
+
+msgid "Edit private notes"
+msgstr "Modifier mes notes privées"
+
 #~ msgid "Step 1"
 #~ msgstr "Étape 1"
 
