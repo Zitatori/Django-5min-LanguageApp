@@ -183,6 +183,15 @@ class NextTutorTests(ContinuationFixture, TestCase):
         self.assertEqual(page.context['after_lesson_url'], reverse('create_request'))
         self.assertContains(page, 'new URLSearchParams')
 
+    def test_only_the_tutor_left_behind_ends_the_call_when_the_student_moves_on(self):
+        # The move is broadcast to the whole room, the student included.
+        self.client.force_login(self.student.user)
+        page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
+        self.assertContains(page, 'if (false && timerStarted) endLesson("partner_moved_on")')
+        self.client.force_login(self.tutor.user)
+        page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
+        self.assertContains(page, 'if (true && timerStarted) endLesson("partner_moved_on")')
+
     def test_room_shows_continue_buttons_to_student_and_answer_buttons_to_tutor(self):
         self.client.force_login(self.student.user)
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))

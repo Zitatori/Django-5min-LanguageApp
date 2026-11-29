@@ -685,7 +685,7 @@ document.addEventListener('submit', function(e) {
   {% endif %}
 
   async function endLesson(reason) {
-    if (callEnded) return;
+    if (callEnded || movingOn) return;
     callEnded = true;
     log('Lesson', 'ending:', reason);
     cleanupCall();
@@ -1099,7 +1099,9 @@ document.addEventListener('submit', function(e) {
     if (data.type === "timer_extend") { timerTarget = Date.parse(data.end_at); hideContinue(); return; }
     if (data.type === "extend_request") { onExtendRequest(); return; }
     if (data.type === "extend_declined") { onExtendDeclined(); return; }
-    if (data.type === "partner_moved_on") { if (timerStarted) endLesson("partner_moved_on"); return; }
+    // Sent to the whole room, so the student who moved on hears it too: only
+    // the tutor left behind ends the call. The student is already navigating.
+    if (data.type === "partner_moved_on") { if ({{ is_student|yesno:"false,true" }} && timerStarted) endLesson("partner_moved_on"); return; }
 
     if (data.type === "join") {
       log('WS', `join from ${data.sender}  localMediaReady=${localMediaReady}`);
