@@ -1836,6 +1836,24 @@ msgstr "この講師はもうつながれません。別の講師を選んでく
 msgid "Edit private notes"
 msgstr "自分用メモを編集"
 
+msgid "Pick who to talk with next. You will move when this lesson ends."
+msgstr "次に話す講師を選べます。このレッスンが終わったら移動します。"
+
+msgid "When time is up, you will move to {name}."
+msgstr "時間になったら {name} さんとの会話に移ります。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Attend as a student"
+msgstr "生徒として参加予定"
+
+msgid "Attending as a student — cancel"
+msgstr "生徒として参加予定を解除"
+
+msgid "Tutor applicant, not hired"
+msgstr "講師応募者・未採用"
+
 #~ msgid "Step 1"
 #~ msgstr "ステップ1"
 

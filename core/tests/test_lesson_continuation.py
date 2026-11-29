@@ -192,6 +192,20 @@ class NextTutorTests(ContinuationFixture, TestCase):
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
         self.assertContains(page, 'if (true && timerStarted) endLesson("partner_moved_on")')
 
+    def test_picking_a_tutor_waits_for_the_end_of_this_lesson(self):
+        self.client.force_login(self.student.user)
+        page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
+        self.assertContains(page, 'btn.addEventListener("click", () => queueTutor(t));')
+        self.assertContains(page, 'if (queuedTutor && !movingOn) moveTo(queuedTutor.id)')
+        self.assertContains(page, 'id="next-queued-cancel"')
+
+    def test_any_free_tutor_is_taken_when_the_picked_one_is_gone(self):
+        other = self.other_tutor()
+        self.client.force_login(self.student.user)
+        response = self.client.post(reverse('lesson_next_tutor', args=[self.match.pk]), {'any': '1'})
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(QuickLessonMatch.objects.filter(tutor=other).exists())
+
     def test_room_shows_continue_buttons_to_student_and_answer_buttons_to_tutor(self):
         self.client.force_login(self.student.user)
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
