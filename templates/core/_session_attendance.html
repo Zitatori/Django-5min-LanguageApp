@@ -5,7 +5,7 @@
 {% csrf_token %}
 <input type="hidden" name="attending" value="{% if session.is_planned %}no{% else %}yes{% endif %}">
 <button type="submit" class="attendance-star" aria-pressed="{{ session.is_planned|yesno:'true,false' }}">
-{% if session.is_planned %}★ {% trans "Planning to attend — cancel" %}{% else %}☆ {% trans "Plan to attend" %}{% endif %}
+{% if session.is_planned %}★ {% trans "Attending as a student — cancel" %}{% else %}☆ {% trans "Attend as a student" %}{% endif %}
 </button>
 </form>
 <small>{% trans "This is an attendance estimate, not a reservation. You can cancel anytime before the session ends." %}</small>

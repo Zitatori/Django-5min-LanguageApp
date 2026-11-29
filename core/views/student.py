@@ -133,7 +133,9 @@ def _in_lesson_info(language, now=None):
         end_at__gt=now - timedelta(seconds=NOTE_WAIT_SECONDS),
         started_at__isnull=False,
     ).values_list('tutor_id', flat=True)
-    in_lesson_qs = TutorProfile.objects.filter(pk__in=busy_tutor_pks, languages=language)
+    # A tutor back online after a lesson is counted as online, not here.
+    in_lesson_qs = TutorProfile.objects.filter(pk__in=busy_tutor_pks, languages=language).exclude(
+        pk__in=active_tutors_qs(language=language).values('pk'))
     count = in_lesson_qs.count()
     if count == 0:
         return 0, None
@@ -166,7 +168,7 @@ def active_tutors_qs(language=None):
     now = timezone.now()
     cutoff = now - timedelta(seconds=ONLINE_TIMEOUT_SECONDS)
     busy_tutor_ids = QuickLessonMatch.objects.filter(
-        active_calls(now, include_notes=True)
+        active_calls(now)
     ).values("tutor_id")
     qs = TutorProfile.objects.filter(is_online=True).filter(
         Q(last_ping_at__gte=cutoff)
@@ -180,7 +182,7 @@ def _claim_tutor_for_match(tutor):
     """オンライン候補を1人だけ確保する。通話中なら確保しない。"""
     now = timezone.now()
     busy_tutor_ids = QuickLessonMatch.objects.filter(
-        active_calls(now, include_notes=True)
+        active_calls(now)
     ).values("tutor_id")
     return TutorProfile.objects.filter(
         pk=tutor.pk,
@@ -331,7 +333,7 @@ def create_request(request):
 
     now = timezone.now()
     busy_tutor_ids = QuickLessonMatch.objects.filter(
-        active_calls(now, include_notes=True)
+        active_calls(now)
     ).values('tutor_id')
     admin_online = (
         not request.user.is_superuser
@@ -472,7 +474,7 @@ def student_online_counts(request):
     languages = LessonLanguage.objects.all()
     now = timezone.now()
     busy_tutor_ids = QuickLessonMatch.objects.filter(
-        active_calls(now, include_notes=True)
+        active_calls(now)
     ).values('tutor_id')
     admin_online = TutorProfile.objects.filter(
         user__is_superuser=True, is_online=True,
@@ -568,7 +570,7 @@ def request_admin_chat(request):
 
     now = timezone.now()
     busy_tutor_ids = QuickLessonMatch.objects.filter(
-        active_calls(now, include_notes=True)
+        active_calls(now)
     ).values('tutor_id')
 
     admin_tutor = TutorProfile.objects.filter(

@@ -1968,6 +1968,21 @@ msgstr "Este tutor ya no está disponible. Elige otro."
 msgid "Edit private notes"
 msgstr "Editar notas privadas"
 
+msgid "Pick who to talk with next. You will move when this lesson ends."
+msgstr "Elige con quién hablar después. Cambiarás al terminar esta clase."
+
+msgid "When time is up, you will move to {name}."
+msgstr "Al terminar, pasarás a {name}."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Attend as a student"
+msgstr "Asistir como estudiante"
+
+msgid "Attending as a student — cancel"
+msgstr "Asistiré como estudiante — cancelar"
+
 #~ msgid "Step 1"
 #~ msgstr "Paso 1"
 

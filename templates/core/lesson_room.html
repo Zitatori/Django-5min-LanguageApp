@@ -175,7 +175,12 @@
   </div>
   <div id="next-tutors" class="lr-next" hidden>
     <p class="lr-next-title">🔁 {% trans 'Talk with another tutor' %}</p>
+    <p class="lr-next-hint">{% trans 'Pick who to talk with next. You will move when this lesson ends.' %}</p>
     <ul class="lr-next-list" id="next-tutor-list"></ul>
+  </div>
+  <div id="next-queued" class="lr-queued" hidden>
+    <p class="lr-queued-text" id="next-queued-text" role="status"></p>
+    <button type="button" class="btn btn-secondary btn-sm" id="next-queued-cancel">{% trans 'Cancel' %}</button>
   </div>
   <p class="lr-continue-note" id="continue-note" role="status"></p>
   {% else %}
@@ -379,7 +384,12 @@
   .lr-continue-actions small, .lr-continue-title small { font-weight: 800; opacity: .75; }
   .lr-continue-note { margin: 0; font-size: 14px; font-weight: 800; color: var(--ink-soft); }
   .lr-continue-note:empty { display: none; }
-  #extend-ask[hidden], .lr-next[hidden] { display: none; }
+  #extend-ask[hidden], .lr-next[hidden], .lr-queued[hidden] { display: none; }
+  .lr-continue [hidden] { display: none !important; }  /* .btn sets its own display */
+  .lr-next-hint { margin: -4px 0 0; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+  .lr-queued { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
+  .lr-queued-text { margin: 0; font-weight: 900; }
+  .lr-queued .btn { margin: 0; }
   .lr-next { display: grid; gap: 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
   .lr-next-title { margin: 0; font-weight: 900; }
   .lr-next-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
@@ -572,7 +582,8 @@ document.addEventListener('submit', function(e) {
       if (remaining <= 30 && remaining > 0) offerContinue(); else if (!movingOn) hideContinue();
       if (false) showFinalCountdown(remaining);
       else finalCountdown.style.display = "none";
-      if (remaining <= 0) { if (!movingOn) endLesson("timeup"); return; }
+      // A tutor picked in the last 30 seconds takes over once this lesson is over.
+      if (remaining <= 0) { if (queuedTutor && !movingOn) moveTo(queuedTutor.id); else if (!movingOn) endLesson("timeup"); return; }
       setTimeout(update, 1000);
     }
     update();
@@ -583,6 +594,7 @@ document.addEventListener('submit', function(e) {
   let timerTarget = 0;
   let continueOffered = false;
   let movingOn = false;  // a next-tutor request is in flight: the timer must not end the call
+  let queuedTutor = null;  // tutor the student picked to talk with after this lesson
   const continuePanel = document.getElementById("continue-panel");
   function postForm(url, body) {
     // URL-encoded, never an empty multipart body: the server rejects that with 400.
@@ -609,14 +621,32 @@ document.addEventListener('submit', function(e) {
       const note = document.createElement("small"); note.textContent = t.note; name.appendChild(note);
       const go = document.createElement("span"); go.className = "lr-next-go"; go.textContent = talkLabel + " →";
       btn.append(avatar, name, go);
-      btn.addEventListener("click", () => moveTo(t.id));
+      btn.addEventListener("click", () => queueTutor(t));
       li.appendChild(btn); nextList.appendChild(li);
     });
     nextBox.hidden = tutors.length === 0;
   }
   const continueNote = document.getElementById("continue-note");
+  const queuedBox = document.getElementById("next-queued");
+  const queuedText = document.getElementById("next-queued-text");
+  const queuedLabel = "{% trans 'When time is up, you will move to {name}.' as js_queued %}{{ js_queued|escapejs }}";
+  function queueTutor(t) {
+    queuedTutor = t;
+    queuedText.textContent = queuedLabel.replace("{name}", t.name);
+    queuedBox.hidden = false;
+    nextBox.hidden = true; extendBtn.hidden = true; continueNote.textContent = "";
+  }
+  function clearQueue() {
+    queuedTutor = null;
+    queuedBox.hidden = true;
+  }
+  document.getElementById("next-queued-cancel").addEventListener("click", () => {
+    clearQueue();
+    continueOffered = false;
+    offerContinue();
+  });
   async function offerContinue() {
-    if (continueOffered) return;
+    if (continueOffered || queuedTutor) return;
     continueOffered = true;
     extendBtn.disabled = false; continueNote.textContent = "";
     try {
@@ -636,31 +666,28 @@ document.addEventListener('submit', function(e) {
     const res = await postForm("{% url 'lesson_extend' match.id %}", {action:'request'}).catch(() => null);
     if (!res || !res.ok) { continueNote.textContent = "{% trans 'The lesson could not be extended.' as js_fail %}{{ js_fail|escapejs }}"; }
   });
+  async function requestMove(body) {
+    const res = await postForm("{% url 'lesson_next_tutor' match.id %}", body).catch(() => null);
+    const data = res && res.ok ? await res.json().catch(() => null) : null;
+    return data && data.url ? data.url : null;
+  }
   async function moveTo(tutorId) {
     if (movingOn) return;
     movingOn = true;
-    nextList.querySelectorAll("button").forEach(b => b.disabled = true);
-    extendBtn.disabled = true;
-    continueNote.textContent = "{% trans 'Finding your next tutor…' as js_find %}{{ js_find|escapejs }}";
-    const res = await postForm("{% url 'lesson_next_tutor' match.id %}", {tutor_id: tutorId}).catch(() => null);
-    const data = res && res.ok ? await res.json() : null;
-    if (!data || !data.url) {
-      movingOn = false;
-      if (Date.now() >= timerTarget) { endLesson("timeup"); return; }
-      continueNote.textContent = "{% trans 'This tutor is no longer free. Pick another one.' as js_gone %}{{ js_gone|escapejs }}";
-      extendBtn.disabled = false;
-      // Refresh the list so tutors who were just taken disappear.
-      try {
-        const opts = await (await fetch("{% url 'lesson_continue_options' match.id %}", {credentials:'same-origin'})).json();
-        renderTutors(opts.can_pay ? (opts.tutors || []) : []);
-        if (!(opts.tutors || []).length) continueNote.textContent = "{% trans 'No other tutor is free right now.' as js_none %}{{ js_none|escapejs }}";
-      } catch (e) { nextBox.hidden = true; }
+    queuedText.textContent = "{% trans 'Finding your next tutor…' as js_find %}{{ js_find|escapejs }}";
+    document.getElementById("next-queued-cancel").hidden = true;
+    // If the picked tutor was taken meanwhile, any other free tutor will do.
+    const url = await requestMove({tutor_id: tutorId}) || await requestMove({any: "1"});
+    if (!url) {
+      queuedText.textContent = "{% trans 'No other tutor is free right now.' as js_none %}{{ js_none|escapejs }}";
+      movingOn = false; queuedTutor = null;
+      setTimeout(() => endLesson("timeup"), 1500);
       return;
     }
     callEnded = true;
     window.removeEventListener('pagehide', sendEndLessonBeacon);
     cleanupCall();
-    window.location.href = data.url;
+    window.location.href = url;
   }
   function onExtendRequest() {}
   function onExtendDeclined() {
@@ -670,6 +697,8 @@ document.addEventListener('submit', function(e) {
   {% else %}
   const extendAsk = document.getElementById("extend-ask");
   function offerContinue() {}
+  function moveTo() {}
+  function clearQueue() {}
   function onExtendRequest() {
     extendAsk.hidden = false;
     continuePanel.hidden = false;
@@ -1096,7 +1125,7 @@ document.addEventListener('submit', function(e) {
     if (data.sender === userId) return;
 
     if (data.type === "timer_start") { startTimer(data.seconds, data.end_at); return; }
-    if (data.type === "timer_extend") { timerTarget = Date.parse(data.end_at); hideContinue(); return; }
+    if (data.type === "timer_extend") { timerTarget = Date.parse(data.end_at); clearQueue(); hideContinue(); return; }
     if (data.type === "extend_request") { onExtendRequest(); return; }
     if (data.type === "extend_declined") { onExtendDeclined(); return; }
     // Sent to the whole room, so the student who moved on hears it too: only
