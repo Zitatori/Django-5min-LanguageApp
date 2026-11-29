@@ -1983,9 +1983,6 @@ msgstr "Asistir como estudiante"
 msgid "Attending as a student — cancel"
 msgstr "Asistiré como estudiante — cancelar"
 
-msgid "Tutor applicant, not hired"
-msgstr "Candidato a tutor, no contratado"
-
 #~ msgid "Step 1"
 #~ msgstr "Paso 1"
 

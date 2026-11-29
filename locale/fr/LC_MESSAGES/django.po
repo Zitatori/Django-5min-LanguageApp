@@ -2005,9 +2005,6 @@ msgstr "Participer en tant qu'élève"
 msgid "Attending as a student — cancel"
 msgstr "Participation en tant qu'élève — annuler"
 
-msgid "Tutor applicant, not hired"
-msgstr "Candidat tuteur, non retenu"
-
 #~ msgid "Step 1"
 #~ msgstr "Étape 1"
 

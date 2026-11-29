@@ -85,22 +85,3 @@ class AttendanceTests(TestCase):
         self.assertEqual(self.client.get(reverse('admin_dashboard')).status_code,200)
         self.client.logout()
         self.assertEqual(self.client.get(reverse('admin_dashboard')).status_code,302)
-
-
-class ApplicantAttendeeTests(TestCase):
-    def test_unhired_tutor_applicant_is_marked_in_the_attendee_list(self):
-        from core.models import LessonLanguage, TutorProfile
-        session = UpcomingSession.objects.create(start_time=timezone.now()+timedelta(hours=1), end_time=timezone.now()+timedelta(hours=2), is_published=True)
-        applicant = StudentProfile.objects.create(user=User.objects.create_user('applicant', first_name='Applicant'))
-        TutorProfile.objects.create(user=applicant.user)  # signed up with "I also want to teach"
-        hired = StudentProfile.objects.create(user=User.objects.create_user('hired', first_name='Hired'))
-        TutorProfile.objects.create(user=hired.user).languages.add(LessonLanguage.objects.create(code='ja', name='Japanese'))
-        plain = StudentProfile.objects.create(user=User.objects.create_user('plain', first_name='Plain'))
-        session.planned_students.add(applicant, hired, plain)
-        self.client.force_login(User.objects.create_user('staff', is_staff=True))
-        page = self.client.get(reverse('admin_dashboard')).content.decode()
-        section = page.split('id="session-attendees-{}"'.format(session.pk))[1].split('</details>')[0]
-        rows = {name: next(li for li in section.split('<li>') if name in li) for name in ('Applicant', 'Hired', 'Plain')}
-        self.assertIn('attendee-applicant', rows['Applicant'])
-        self.assertNotIn('attendee-applicant', rows['Hired'])
-        self.assertNotIn('attendee-applicant', rows['Plain'])

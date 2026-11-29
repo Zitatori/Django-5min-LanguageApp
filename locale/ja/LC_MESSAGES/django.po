@@ -1851,9 +1851,6 @@ msgstr "生徒として参加予定"
 msgid "Attending as a student — cancel"
 msgstr "生徒として参加予定を解除"
 
-msgid "Tutor applicant, not hired"
-msgstr "講師応募者・未採用"
-
 #~ msgid "Step 1"
 #~ msgstr "ステップ1"
 
