@@ -68,18 +68,32 @@ class TutorAvailabilityTests(TestCase):
         self.assertEqual(_in_lesson_info(self.language, now + timedelta(minutes=5, seconds=59)), (1, 1))
         self.assertEqual(_in_lesson_info(self.language, now + timedelta(minutes=6)), (0, None))
 
-    def test_note_period_prevents_matching_until_exactly_one_minute_after_end(self):
+    def test_tutor_is_free_as_soon_as_the_lesson_ends(self):
+        # Notes are written while offline; going back online means available.
         now = timezone.now()
         QuickLessonMatch.objects.create(
             request=self._request(), tutor=self.tutor,
             started_at=now - timedelta(minutes=5), end_at=now,
         )
-        with patch("core.views.student.timezone.now", return_value=now + timedelta(seconds=59)):
+        with patch("core.views.student.timezone.now", return_value=now - timedelta(seconds=1)):
             self.assertNotIn(self.tutor, active_tutors_qs(language=self.language))
             self.assertFalse(_claim_tutor_for_match(self.tutor))
-        with patch("core.views.student.timezone.now", return_value=now + timedelta(seconds=60)):
+        with patch("core.views.student.timezone.now", return_value=now + timedelta(seconds=1)):
             self.assertIn(self.tutor, active_tutors_qs(language=self.language))
             self.assertTrue(_claim_tutor_for_match(self.tutor))
+
+    def test_tutor_back_online_after_a_lesson_is_not_also_shown_in_a_lesson(self):
+        now = timezone.now()
+        other = StudentProfile.objects.create(user=User.objects.create_user("earlier-student"))
+        QuickLessonMatch.objects.create(
+            request=QuickLessonRequest.objects.create(student=other, language=self.language, status="matched"),
+            tutor=self.tutor, started_at=now - timedelta(minutes=5), end_at=now - timedelta(seconds=10),
+        )
+        self.client.force_login(self.student.user)
+        from django.urls import reverse
+        info = self.client.get(reverse("student_online_counts")).json()[str(self.language.pk)]
+        self.assertEqual(info["online"], 1)
+        self.assertEqual(info["in_lesson"], 0)
 
     def test_note_period_is_shown_even_when_tutor_is_offline(self):
         now = timezone.now()

@@ -7,14 +7,13 @@ from core.models import QuickLessonMatch, PointBalance, PointTransaction, GoldMe
 
 CONNECT_LEASE_SECONDS = 120
 PRESENCE_SECONDS = 90
-NOTE_SECONDS = 60
 
 
-def active_calls(now=None, include_notes=False):
+def active_calls(now=None):
     now = now or timezone.now()
     return (Q(started_at__isnull=True, end_at__isnull=True,
               request__status='matched', request__created_at__gt=now-timedelta(seconds=CONNECT_LEASE_SECONDS))
-            | Q(started_at__isnull=False, end_at__gt=now-timedelta(seconds=NOTE_SECONDS if include_notes else 0)))
+            | Q(started_at__isnull=False, end_at__gt=now))
 
 
 def completed_lessons():
