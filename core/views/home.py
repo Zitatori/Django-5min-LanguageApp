@@ -16,19 +16,27 @@ CET = ZoneInfo('Europe/Zurich')
 
 
 def _session_display(s):
-    jst_start = s.start_time.astimezone(JST)
-    jst_end   = s.end_time.astimezone(JST)
+    """Swiss time leads; Japan time follows in brackets.
+
+    Japan is 7-8 hours ahead, so a Japanese midnight is the Swiss afternoon
+    before. Japan's date is shown only when it differs from the Swiss one.
+    """
     cet_start = s.start_time.astimezone(CET)
     cet_end   = s.end_time.astimezone(CET)
+    jst_start = s.start_time.astimezone(JST)
+    jst_end   = s.end_time.astimezone(JST)
     return {
         'obj': s,
-        # datetime.date オブジェクト（タイムゾーン変換なし）→ テンプレートの date フィルタで曜日・月名を i18n 表示
-        'jst_date':     jst_start.date(),
-        # 時刻は strftime で事前フォーマット（テンプレートフィルタが CET に変換するのを防ぐ）
-        'jst_time':     jst_start.strftime('%H:%M'),
-        'jst_end_time': jst_end.strftime('%H:%M'),
-        'cet_time':     cet_start.strftime('%H:%M'),
-        'cet_end_time': cet_end.strftime('%H:%M'),
+        # Plain dates and pre-formatted times, so template filters never convert them again.
+        'cet_date':         cet_start.date(),
+        'cet_time':         cet_start.strftime('%H:%M'),
+        'cet_end_time':     cet_end.strftime('%H:%M'),
+        'cet_end_next_day': cet_end.date() > cet_start.date(),
+        'jst_date':         jst_start.date(),
+        'jst_other_day':    jst_start.date() != cet_start.date(),
+        'jst_time':         jst_start.strftime('%H:%M'),
+        'jst_end_time':     jst_end.strftime('%H:%M'),
+        'jst_end_next_day': jst_end.date() > jst_start.date(),
     }
 
 

@@ -2416,3 +2416,10 @@ msgstr "Buy points"
 
 msgid "Next session"
 msgstr "Next session"
+
+msgid "D j"
+msgstr "D j"
+
+msgid "Swiss time"
+msgstr "Swiss time"
+
