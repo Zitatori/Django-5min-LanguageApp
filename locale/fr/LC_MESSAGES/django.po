@@ -2005,6 +2005,12 @@ msgstr "Participer en tant qu'élève"
 msgid "Attending as a student — cancel"
 msgstr "Participation en tant qu'élève — annuler"
 
+msgid "D j"
+msgstr "D j"
+
+msgid "Swiss time"
+msgstr "Heure suisse"
+
 #~ msgid "Step 1"
 #~ msgstr "Étape 1"
 

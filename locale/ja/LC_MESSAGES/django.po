@@ -1851,6 +1851,12 @@ msgstr "生徒として参加予定"
 msgid "Attending as a student — cancel"
 msgstr "生徒として参加予定を解除"
 
+msgid "D j"
+msgstr "n/j（D）"
+
+msgid "Swiss time"
+msgstr "スイス時間"
+
 #~ msgid "Step 1"
 #~ msgstr "ステップ1"
 

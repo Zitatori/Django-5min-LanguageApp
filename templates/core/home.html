@@ -175,11 +175,11 @@
   {% if next_session %}
   <section class="hero hm-next" aria-labelledby="hm-next-title">
     <span class="eyebrow">⚡ {% trans "Next Session" %}</span>
-    {% trans "l, j F Y" as date_fmt %}
-    <h2 class="h2" id="hm-next-title">{{ next_session.jst_date|date:date_fmt }}</h2>
+    {% trans "l, j F Y" as date_fmt %}{% trans "D j" as short_date_fmt %}
+    <h2 class="h2" id="hm-next-title">{{ next_session.cet_date|date:date_fmt }}</h2>
     <div class="times">
-      <div class="time-row"><strong>{{ next_session.jst_time }}–{{ next_session.jst_end_time }}</strong><span>{% trans "Japan Time" %}</span></div>
-      <div class="time-row second"><strong>{{ next_session.cet_time }}–{{ next_session.cet_end_time }}</strong><span>{% trans "European Time" %}</span></div>
+      <div class="time-row"><strong>{{ next_session.cet_time }}–{{ next_session.cet_end_time }}{% if next_session.cet_end_next_day %} <small>(+1)</small>{% endif %}</strong><span>{% trans "Swiss time" %}</span></div>
+      <div class="time-row second"><span>({% trans "Japan Time" %} {% if next_session.jst_other_day %}{{ next_session.jst_date|date:short_date_fmt }} {% endif %}{{ next_session.jst_time }}–{{ next_session.jst_end_time }}{% if next_session.jst_end_next_day %} (+1){% endif %})</span></div>
     </div>
     {% if next_session.obj.language_counts %}
     <div class="chips">
@@ -210,17 +210,18 @@
   <section class="card" aria-labelledby="hm-upcoming-title">
     <div class="hm-card-head">
       <h2 class="h2" id="hm-upcoming-title">{% trans "Upcoming Sessions" %}</h2>
-      <span class="chip outline">{% trans "Japan Time" %}</span>
+      <span class="chip outline">{% trans "Swiss time" %}</span>
     </div>
     <div>
+      {% trans "D j" as short_date_fmt %}
       {% for s in other_sessions %}
       <div class="hm-row">
         <div class="date-tile">
-          <small>{{ s.jst_date|date:"D" }}</small>
-          <b>{{ s.jst_date|date:"j" }}</b>
+          <small>{{ s.cet_date|date:"D" }}</small>
+          <b>{{ s.cet_date|date:"j" }}</b>
         </div>
         <div class="hm-row-main">
-          <span class="hm-row-time">{{ s.jst_time }}–{{ s.jst_end_time }} <span>{{ s.cet_time }}–{{ s.cet_end_time }} {% trans "European Time" %}</span></span>
+          <span class="hm-row-time">{{ s.cet_time }}–{{ s.cet_end_time }}{% if s.cet_end_next_day %} (+1){% endif %} <span>({% trans "Japan Time" %} {% if s.jst_other_day %}{{ s.jst_date|date:short_date_fmt }} {% endif %}{{ s.jst_time }}–{{ s.jst_end_time }}{% if s.jst_end_next_day %} (+1){% endif %})</span></span>
           <span class="hm-row-langs">
             {% for code, name, count in s.obj.language_counts %}
               <span class="chip">
