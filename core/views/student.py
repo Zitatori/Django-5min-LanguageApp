@@ -97,10 +97,10 @@ def _claim_tutor_for_match(tutor):
 def create_request(request):
     student_profile, _ = StudentProfile.objects.get_or_create(user=request.user)
 
-    # Student ページに来たら自分の Tutor をオフラインに
-    TutorProfile.objects.filter(user=request.user).update(is_online=False, online_since=None)
-
     if request.method == "POST":
+        # Taking a lesson as a student ends this user's tutor availability.
+        # Only viewing this page must not: tutors open it while waiting.
+        TutorProfile.objects.filter(user=request.user).update(is_online=False, online_since=None)
         from core.models import GoldMembership, PointBalance
         if not GoldMembership.objects.filter(user=request.user, expires_at__gt=timezone.now()).exists() and not PointBalance.objects.filter(user=request.user, student_balance__gte=1).exists():
             return redirect('purchase_points')

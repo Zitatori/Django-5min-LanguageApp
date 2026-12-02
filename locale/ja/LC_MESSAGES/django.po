@@ -1857,6 +1857,9 @@ msgstr "n/j（D）"
 msgid "Swiss time"
 msgstr "スイス時間"
 
+msgid "Keep this page open while you wait. If the screen locks or you switch apps, students stop seeing you after about 90 seconds."
+msgstr "待機中はこのページを開いたままにしてください。画面がロックされたり別のアプリに切り替えたりすると、約90秒で生徒から見えなくなります。"
+
 #~ msgid "Step 1"
 #~ msgstr "ステップ1"
 

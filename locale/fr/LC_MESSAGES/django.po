@@ -2011,6 +2011,9 @@ msgstr "D j"
 msgid "Swiss time"
 msgstr "Heure suisse"
 
+msgid "Keep this page open while you wait. If the screen locks or you switch apps, students stop seeing you after about 90 seconds."
+msgstr "Gardez cette page ouverte pendant l'attente. Si l'écran se verrouille ou si vous changez d'application, les élèves ne vous voient plus après environ 90 secondes."
+
 #~ msgid "Step 1"
 #~ msgstr "Étape 1"
 

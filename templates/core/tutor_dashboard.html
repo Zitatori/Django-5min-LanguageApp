@@ -51,6 +51,7 @@
       🎥 {% trans "Check camera and microphone" %}
     </button>
   </div>
+  {% if tutor.is_online %}<p class="tdx-stay" role="note">📱 {% trans "Keep this page open while you wait. If the screen locks or you switch apps, students stop seeing you after about 90 seconds." %}</p>{% endif %}
   <p id="presence-error" class="tdx-error" role="alert" hidden>{% trans "Connection to the server was lost. Reconnecting… If this continues, reload this page." %}</p>
 </section>
 
@@ -248,7 +249,11 @@
   .tdx-lang.es { background: var(--lang-es); }
   .tdx-lang.fr { background: var(--lang-fr); }
   .tdx-lang .fi { border-radius: 3px; }
+  /* .hero p is white by default; these boxes have light backgrounds. */
+  .hero .tdx-warn { color: #6b4f12; }
+  .hero .tdx-stay { color: var(--ink); }
   .tdx-warn { margin: 0; padding: 10px 14px; background: var(--sun-soft); color: #6b4f12; border: 2px solid var(--sun); border-radius: 14px; font-size: 14px; font-weight: 700; }
+  .tdx-stay { margin: 0; padding: 10px 14px; background: var(--sky); color: var(--ink); border-radius: 14px; font-size: 14px; font-weight: 700; line-height: 1.6; }
   .tdx-status-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .tdx-status-actions form { margin: 0; }
   .tdx-error { margin: 0; padding: 12px; background: var(--bad-soft); color: #a32025; border: 2px solid var(--bad); border-radius: 14px; font-weight: 700; }
@@ -651,6 +656,19 @@
 
   if (toggle && toggle.checked) startPolling();
 
+  // While online, keep the screen from sleeping: a sleeping page stops the
+  // heartbeat and students stop seeing the tutor after about 90 seconds.
+  // The browser drops the lock whenever the page is hidden; take it again on return.
+  let wakeLock = null;
+  async function keepAwake() {
+    if (!toggle || !toggle.checked || document.hidden || wakeLock || !("wakeLock" in navigator)) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch (e) { wakeLock = null; }
+  }
+  keepAwake();
+
   if (form) {
     const toggleWrap = form.querySelector(".td-toggle-wrap");
     toggleWrap.addEventListener("click", () => {
@@ -682,13 +700,13 @@
   });
 
   // ビーコンは使わない: モバイルで誤発火してオフライン化される問題があるため削除
-  // オフライン化は明示的なトグル操作のみ。タイムアウト(30分)がクラッシュ時のフォールバック。
+  // オフライン化は明示的なトグル操作のみ。ping が90秒途切れると生徒側の一覧から外れる。
 
   // Revalidate server state immediately after returning from a cached page or network outage.
   window.addEventListener('pageshow', () => { startPolling(); pollStatus(); });
   window.addEventListener('online', () => { startPolling(); pollStatus(); });
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { startPolling(); pollStatus(); }
+    if (!document.hidden) { startPolling(); pollStatus(); keepAwake(); }
   });
 })();
 </script>
