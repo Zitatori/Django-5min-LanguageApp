@@ -82,6 +82,20 @@ class TutorAvailabilityTests(TestCase):
             self.assertIn(self.tutor, active_tutors_qs(language=self.language))
             self.assertTrue(_claim_tutor_for_match(self.tutor))
 
+    def test_the_same_pair_can_match_again_right_after_a_lesson(self):
+        from django.urls import reverse
+        now = timezone.now()
+        QuickLessonMatch.objects.create(
+            request=self._request(), tutor=self.tutor,
+            started_at=now - timedelta(minutes=5), end_at=now - timedelta(seconds=5),
+        )
+        self.client.force_login(self.student.user)
+        info = self.client.get(reverse("student_online_counts")).json()[str(self.language.pk)]
+        self.assertEqual(info["online"], 1)
+        waiting = QuickLessonRequest.objects.create(student=self.student, language=self.language)
+        self.client.get(reverse("request_detail", args=[waiting.pk]))
+        self.assertEqual(QuickLessonMatch.objects.get(request=waiting).tutor, self.tutor)
+
     def test_tutor_back_online_after_a_lesson_is_not_also_shown_in_a_lesson(self):
         now = timezone.now()
         other = StudentProfile.objects.create(user=User.objects.create_user("earlier-student"))
