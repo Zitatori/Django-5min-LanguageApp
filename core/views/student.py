@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.contrib.auth.models import User
-from django.db.models import Count, OuterRef, Q, Subquery
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
@@ -26,104 +26,6 @@ from core.models import (
 
 ONLINE_TIMEOUT_SECONDS = PRESENCE_SECONDS     # tutor.py と合わせる（30分）スマホスリープ対策
 NOTE_WAIT_SECONDS = 60          # 通話終了後のメモ記入時間
-CONSECUTIVE_WAIT_SECONDS = 60    # 連続マッチを禁じる猶予期間（1分）
-
-
-def _get_consecutive_exclude_ids(student_profile):
-    """マッチング用: 60秒以内に同じペアで連続マッチするのを防ぐ除外セット。
-    - 60秒を過ぎていれば同じ人とも再マッチ可能
-    - 別の人とは即マッチ可能（除外されない）
-    """
-    now = timezone.now()
-    cutoff = now - timedelta(seconds=CONSECUTIVE_WAIT_SECONDS)
-    exclude_ids = set()
-
-    # 生徒側: 60秒以内に終わった直前マッチの相手を除外
-    last = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(request__student=student_profile, end_at__gt=cutoff)
-        .order_by("-started_at")
-        .values("tutor_id")
-        .first()
-    )
-    if last:
-        exclude_ids.add(last["tutor_id"])
-
-    # チューター側: 60秒以内の直前マッチがこの生徒だったチューターを除外
-    latest_student_sq = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(tutor=OuterRef("pk"))
-        .order_by("-started_at")
-        .values("request__student_id")[:1]
-    )
-    latest_end_sq = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(tutor=OuterRef("pk"))
-        .order_by("-started_at")
-        .values("end_at")[:1]
-    )
-    ids = (
-        TutorProfile.objects
-        .annotate(
-            last_student_id=Subquery(latest_student_sq),
-            last_end_at=Subquery(latest_end_sq),
-        )
-        .filter(
-            last_student_id=student_profile.pk,
-            last_end_at__gt=cutoff,
-        )
-        .values_list("pk", flat=True)
-    )
-    exclude_ids.update(ids)
-    return exclude_ids
-
-
-def _get_display_exclude_ids(student_profile):
-    """表示用（オンライン人数カウント）: 猶予期間中のみ除外。
-    end_at + CONSECUTIVE_WAIT_SECONDS が過ぎたチューターは表示に戻す。
-    """
-    now = timezone.now()
-    # この時刻より後に end_at があるマッチ = まだ猶予期間内
-    hide_until_cutoff = now - timedelta(seconds=CONSECUTIVE_WAIT_SECONDS)
-    exclude_ids = set()
-
-    # 生徒側: 直前マッチが猶予期間内なら除外
-    last = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(request__student=student_profile)
-        .order_by("-started_at")
-        .first()
-    )
-    if last and last.end_at and last.end_at > hide_until_cutoff:
-        exclude_ids.add(last.tutor_id)
-
-    # チューター側: 直前マッチがこの生徒で猶予期間内なら除外
-    latest_student_sq = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(tutor=OuterRef("pk"))
-        .order_by("-started_at")
-        .values("request__student_id")[:1]
-    )
-    latest_end_sq = (
-        QuickLessonMatch.objects.filter(started_at__isnull=False)
-        .filter(tutor=OuterRef("pk"))
-        .order_by("-started_at")
-        .values("end_at")[:1]
-    )
-    ids = (
-        TutorProfile.objects
-        .annotate(
-            last_student_id=Subquery(latest_student_sq),
-            last_end_at=Subquery(latest_end_sq),
-        )
-        .filter(
-            last_student_id=student_profile.pk,
-            last_end_at__gt=hide_until_cutoff,
-        )
-        .values_list("pk", flat=True)
-    )
-    exclude_ids.update(ids)
-    return exclude_ids
 
 
 def _in_lesson_info(language, now=None):
@@ -236,27 +138,9 @@ def create_request(request):
         if preferred_tutor_id:
             tutors_qs = active_tutors_qs(language=language).filter(pk=preferred_tutor_id)
         else:
+            # A tutor is matchable as soon as they are back online, even
+            # with the student they just talked to.
             tutors_qs = active_tutors_qs(language=language)
-
-            # 連続マッチ防止（60秒以内の同一ペアのみ除外）
-            exclude_ids = _get_consecutive_exclude_ids(student_profile)
-            if exclude_ids:
-                filtered_qs = tutors_qs.exclude(pk__in=exclude_ids)
-                if filtered_qs.exists():
-                    tutors_qs = filtered_qs
-                else:
-                    last_match = (
-                        QuickLessonMatch.objects
-                        .filter(request__student=student_profile)
-                        .order_by("-end_at")
-                        .first()
-                    )
-                    elapsed_since_end = (
-                        (timezone.now() - last_match.end_at).total_seconds()
-                        if last_match and last_match.end_at else CONSECUTIVE_WAIT_SECONDS
-                    )
-                    if elapsed_since_end < CONSECUTIVE_WAIT_SECONDS:
-                        tutors_qs = tutors_qs.none()
 
         if tutors_qs.exists():
             tutor = random.choice(list(tutors_qs))
@@ -303,8 +187,6 @@ def create_request(request):
     for match in matches:
         match.tutor_comment = notes_by_match.get(match.id)
 
-    # 表示用（オンラインカウント）: 猶予期間中のみ除外
-    consecutive_exclude = _get_display_exclude_ids(student_profile)
 
     # 言語別の受講済みレッスン数（両者が入室したものだけ）
     lang_lesson_counts = dict(
@@ -322,8 +204,6 @@ def create_request(request):
     for lang in languages:
         now = timezone.now()
         qs = active_tutors_qs(language=lang)
-        if consecutive_exclude:
-            qs = qs.exclude(pk__in=consecutive_exclude)
         online_count = qs.count()
         lesson_count = lang_lesson_counts.get(lang.id, 0)
         in_lesson_count, soonest_minutes = _in_lesson_info(lang, now)
@@ -398,12 +278,6 @@ def request_detail(request, request_id: int):
         now = timezone.now()
         tutors_qs = active_tutors_qs(language=qlr.language)
 
-        # 60秒以内の同一ペアを除外して別の相手を優先
-        exclude_ids = _get_consecutive_exclude_ids(qlr.student)
-        if exclude_ids:
-            filtered_qs = tutors_qs.exclude(pk__in=exclude_ids)
-            tutors_qs = filtered_qs if filtered_qs.exists() else tutors_qs.none()
-
         if tutors_qs.exists():
             tutor = random.choice(list(tutors_qs))
 
@@ -470,7 +344,6 @@ def student_online_counts(request):
     """言語ごとのオンライン講師数をJSONで返す（生徒側ポーリング用）"""
     from django.http import JsonResponse
     student_profile, _ = StudentProfile.objects.get_or_create(user=request.user)
-    display_exclude = _get_display_exclude_ids(student_profile)
     languages = LessonLanguage.objects.all()
     now = timezone.now()
     busy_tutor_ids = QuickLessonMatch.objects.filter(
@@ -484,8 +357,6 @@ def student_online_counts(request):
     for lang in languages:
         now = timezone.now()
         qs = active_tutors_qs(language=lang)
-        if display_exclude:
-            qs = qs.exclude(pk__in=display_exclude)
         in_lesson_count, soonest_minutes = _in_lesson_info(lang, now)
         tutors_for_lang = []
         for t in qs.select_related('user').prefetch_related('user__gold_membership'):
