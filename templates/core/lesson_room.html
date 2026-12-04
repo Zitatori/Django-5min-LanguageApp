@@ -573,7 +573,11 @@ document.addEventListener('submit', function(e) {
     if (connectionFailed || callEnded) return;
     timerStarted = true;
     if (globalRedirectTimer) { clearTimeout(globalRedirectTimer); globalRedirectTimer = null; }
-    timerTarget = endAt ? Date.parse(endAt) : Date.now() + (seconds * 1000);
+    // Count down from the seconds the server says are left, not from end_at:
+    // a device clock that runs fast would otherwise end the call early for both.
+    // Remember how far this clock is from the server's for later end times.
+    timerTarget = Date.now() + (seconds * 1000);
+    clockSkew = endAt ? Date.parse(endAt) - timerTarget : 0;
     function update() {
       const remaining = Math.max(0, Math.ceil((timerTarget - Date.now()) / 1000));
       display.textContent = format(remaining);
@@ -592,6 +596,7 @@ document.addEventListener('submit', function(e) {
 
   // ── 残り30秒: 延長 / 別の講師へ ──
   let timerTarget = 0;
+  let clockSkew = 0;  // server clock minus this device's clock, in ms
   let continueOffered = false;
   let movingOn = false;  // a next-tutor request is in flight: the timer must not end the call
   let queuedTutor = null;  // tutor the student picked to talk with after this lesson
@@ -1125,7 +1130,7 @@ document.addEventListener('submit', function(e) {
     if (data.sender === userId) return;
 
     if (data.type === "timer_start") { startTimer(data.seconds, data.end_at); return; }
-    if (data.type === "timer_extend") { timerTarget = Date.parse(data.end_at); clearQueue(); hideContinue(); return; }
+    if (data.type === "timer_extend") { timerTarget = Date.parse(data.end_at) - clockSkew; clearQueue(); hideContinue(); return; }
     if (data.type === "extend_request") { onExtendRequest(); return; }
     if (data.type === "extend_declined") { onExtendDeclined(); return; }
     // Sent to the whole room, so the student who moved on hears it too: only

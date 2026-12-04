@@ -206,6 +206,14 @@ class NextTutorTests(ContinuationFixture, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(QuickLessonMatch.objects.filter(tutor=other).exists())
 
+    def test_timer_counts_from_server_seconds_not_the_device_clock(self):
+        # A device clock running fast must not end the lesson early for both.
+        self.client.force_login(self.tutor.user)
+        page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
+        self.assertContains(page, 'timerTarget = Date.now() + (seconds * 1000);')
+        self.assertContains(page, 'timerTarget = Date.parse(data.end_at) - clockSkew;')
+        self.assertNotContains(page, 'timerTarget = endAt ? Date.parse(endAt)')
+
     def test_room_shows_continue_buttons_to_student_and_answer_buttons_to_tutor(self):
         self.client.force_login(self.student.user)
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
