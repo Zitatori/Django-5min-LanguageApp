@@ -291,6 +291,8 @@
         <div>
           <div class="tx-label">
             {% if tx.transaction_type == 'signup_bonus' %}🎁 {% trans "Welcome Bonus" %}
+            {% elif tx.note|slice:":10" == "extension " and tx.transaction_type == 'lesson_taken' %}⏱ {% trans "Lesson extension (Student)" %}
+            {% elif tx.note|slice:":10" == "extension " and tx.transaction_type == 'lesson_taught' %}⏱ {% trans "Lesson extension (Tutor)" %}
             {% elif tx.transaction_type == 'lesson_taken' %}📚 {% trans "Lesson (Student)" %}
             {% elif tx.transaction_type == 'lesson_taught' %}🎓 {% trans "Lesson (Tutor)" %}
             {% elif tx.transaction_type == 'purchase' %}💳 {% trans "Points Purchase" %}

@@ -45,6 +45,15 @@ class ExtensionTests(ContinuationFixture, TestCase):
         # A second accept without a new request does nothing.
         self.assertEqual(self.extend(self.tutor.user, 'accept').status_code, 409)
 
+    def test_point_history_labels_extensions(self):
+        self.extend(self.student.user, 'request')
+        self.extend(self.tutor.user, 'accept')
+        for user, labels in ((self.student.user, ('延長（生徒）', 'Lesson extension (Student)')),
+                             (self.tutor.user, ('延長（講師）', 'Lesson extension (Tutor)'))):
+            self.client.force_login(user)
+            page = self.client.get(reverse('profile')).content.decode()
+            self.assertTrue(any(label in page for label in labels), user)
+
     def test_tutor_cannot_accept_without_request_and_student_cannot_accept(self):
         self.assertEqual(self.extend(self.tutor.user, 'accept').status_code, 409)
         self.extend(self.student.user, 'request')
