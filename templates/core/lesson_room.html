@@ -390,6 +390,12 @@
   .lr-queued { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 12px; }
   .lr-queued-text { margin: 0; font-weight: 900; }
   .lr-queued .btn { margin: 0; }
+  /* Once a tutor is picked, shrink to a slim pill so the current tutor's face stays visible. */
+  .lr-continue.is-queued:not([hidden]) { padding: 6px 8px 6px 14px; border-radius: var(--r-pill); gap: 0; box-shadow: 0 3px 0 var(--ink); }
+  .lr-continue.is-queued .lr-continue-title, .lr-continue.is-queued .lr-continue-actions { display: none; }
+  .lr-continue.is-queued .lr-queued { flex-wrap: nowrap; justify-content: space-between; }
+  .lr-continue.is-queued .lr-queued-text { font-size: 14px; text-align: left; }
+  .lr-continue.is-queued .lr-queued .btn { flex: none; white-space: nowrap; }
   .lr-next { display: grid; gap: 8px; padding-top: 10px; border-top: 2px dashed var(--line); }
   .lr-next-title { margin: 0; font-weight: 900; }
   .lr-next-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 40vh; overflow-y: auto; }
@@ -640,10 +646,12 @@ document.addEventListener('submit', function(e) {
     queuedText.textContent = queuedLabel.replace("{name}", t.name);
     queuedBox.hidden = false;
     nextBox.hidden = true; extendBtn.hidden = true; continueNote.textContent = "";
+    continuePanel.classList.add("is-queued");
   }
   function clearQueue() {
     queuedTutor = null;
     queuedBox.hidden = true;
+    continuePanel.classList.remove("is-queued");
   }
   document.getElementById("next-queued-cancel").addEventListener("click", () => {
     clearQueue();
@@ -686,6 +694,7 @@ document.addEventListener('submit', function(e) {
     if (!url) {
       queuedText.textContent = "{% trans 'No other tutor is free right now.' as js_none %}{{ js_none|escapejs }}";
       movingOn = false; queuedTutor = null;
+      continuePanel.classList.remove("is-queued");
       setTimeout(() => endLesson("timeup"), 1500);
       return;
     }
