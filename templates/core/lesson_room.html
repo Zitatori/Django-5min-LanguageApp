@@ -78,6 +78,7 @@
     <div class="lr-notes-panel lr-notes-panel-guide" id="lr-notes-panel" style="display:none;">
       <section class="lr-note-card lr-note-card-questions lr-note-tab-content active" data-note-content="questions">
         <p class="lr-notes-prev-label">✨ {% trans "Learner conversation brief" %}</p>
+        {% if self_selected_level %}<p class="lr-learner-level lr-learner-level-in">{% trans "Learner-selected level" %}: {{ self_selected_level|level_label }}</p>{% endif %}
         {% if previous_notes %}
         <p id="learner-brief-status" role="status">{% trans 'Preparing a summary of past conversations…' %}</p>
         <ul id="learner-brief-facts" class="lr-suggested-questions"></ul>
@@ -343,6 +344,22 @@
   }
   .lr-notes-panel-guide { width: 560px; max-width: calc(100vw - var(--lr-left) - 64px); max-height: max(100px, calc(100dvh - 330px)); padding: 10px; }
   .lr-room * { box-sizing: border-box; }
+  .lr-learner-level-in { display: none; }
+  /* Phones: keep the overlays to a small corner so the partner's face stays visible.
+     The level moves into the brief, which opens on tap. */
+  @media (max-width: 559px) {
+    .lr-session-badge { top: 10px; left: 10px; gap: 4px; max-width: calc(100% - 150px); }
+    .lr-badge-lang { padding: 2px 10px 2px 3px; font-size: 12px; }
+    .lr-badge-lang .lr-fi-sm { width: 18px !important; height: 18px; }
+    .lr-badge-partner-card { align-self: flex-start; max-width: 100%; padding: 3px 10px; border-radius: var(--r-pill); }
+    .lr-partner-role-label { display: none; }
+    .lr-partner-name-main { font-size: 14px; gap: 4px; }
+    .lr-partner-name-main .lr-partner-badge { font-size: 10px; }
+    .lr-notes-wrap { top: 82px; left: 10px; width: auto; }
+    .lr-notes-wrap > .lr-learner-level { display: none; }
+    .lr-learner-level-in { display: block; margin: 0 0 8px; }
+    .lr-notes-toggle { width: auto; padding: 4px 12px; font-size: 13px; box-shadow: 0 2px 0 var(--ink); }
+  }
   .lr-note-card { padding: 10px 12px; margin-bottom: 8px; background: var(--sky); border-radius: 14px; }
   .lr-note-card:last-child { margin-bottom: 0; }
   .lr-note-card .lr-notes-prev-label { margin-top: 0; }
