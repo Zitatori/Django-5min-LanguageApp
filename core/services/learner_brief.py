@@ -1,11 +1,15 @@
 """Tutor-only factual briefs. Student private notes never enter this service."""
 import hashlib
 import json
+import logging
 from datetime import timedelta
 from urllib.request import Request, urlopen
 from django.conf import settings
 from django.utils import timezone
 from core.models import ConversationNote
+from core.services.openai_errors import describe_failure
+
+logger = logging.getLogger(__name__)
 
 
 def brief_history(student_id, language_id):
@@ -84,8 +88,9 @@ def get_or_generate_brief(student_id, language_id, language):
         return {'status':'unavailable','facts':[]}
     try:
         facts=request_brief(language,history)
-    except Exception:
+    except Exception as exc:
         # No note content, API response or credentials in logs.
+        logger.warning('learner_brief_api failed (%s)', describe_failure(exc))
         return {'status':'unavailable','facts':[]}
     ConversationNote.objects.filter(pk=latest.pk).update(learner_brief=facts,brief_fingerprint=fingerprint)
     return {'status':'ready','facts':facts}

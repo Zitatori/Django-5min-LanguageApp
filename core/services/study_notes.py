@@ -10,6 +10,7 @@ from django.conf import settings
 from django.db.models import Prefetch
 from django.utils import timezone
 from core.models import ConversationNote, QuickLessonMatch
+from core.services.openai_errors import describe_failure
 
 logger = logging.getLogger(__name__)
 LANGUAGES = {'ja': 'Japanese', 'en': 'English', 'fr': 'French', 'es': 'Spanish'}
@@ -224,8 +225,8 @@ def request_study_note(target, explanation, level, history):
             quiz.append(question)
         content['quiz'] = quiz
         return content, tokens
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        logger.warning('study_notes_api failed; content omitted')
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        logger.warning('study_notes_api failed (%s); content omitted', describe_failure(exc))
         raise StudyGenerationError() from None
 
 
@@ -265,6 +266,6 @@ def request_structured(schema, instructions, input_data, *, timeout=None, max_ou
         content = json.loads(text)
         validate(content, schema)
         return content, tokens
-    except (OSError, ValueError, KeyError, TypeError, AttributeError):
-        logger.warning('study_notes_api failed; content omitted')
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        logger.warning('study_notes_api failed (%s); content omitted', describe_failure(exc))
         raise StudyGenerationError() from None
