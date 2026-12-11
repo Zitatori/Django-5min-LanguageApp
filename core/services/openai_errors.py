@@ -10,6 +10,7 @@ import socket
 from urllib.error import HTTPError, URLError
 
 _SAFE = re.compile(r'^[A-Za-z0-9_.-]{1,60}$')
+_DETAIL = re.compile(r'^[A-Za-z0-9 _.:,()-]{1,80}$')
 
 
 def _safe(value):
@@ -30,4 +31,9 @@ def describe_failure(exc):
         return 'timeout'
     if isinstance(exc, (URLError, OSError)):
         return 'network_error'
-    return 'invalid_response'
+    # Our own validation messages are fixed text ('Missing quiz reading'); anything
+    # that could echo model output is reduced to the exception's class name.
+    detail = str(exc)
+    if not _DETAIL.match(detail):
+        detail = '-'
+    return f'invalid_response ({type(exc).__name__}: {detail})'

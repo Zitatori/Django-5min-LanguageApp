@@ -5,6 +5,7 @@ import copy
 import json
 import logging
 import re
+import time
 from urllib.request import Request, urlopen
 from django.conf import settings
 from django.db.models import Prefetch
@@ -248,6 +249,7 @@ def request_structured(schema, instructions, input_data, *, timeout=None, max_ou
     req = Request('https://api.openai.com/v1/responses', data=encoded, headers={
         'Authorization': 'Bearer ' + settings.OPENAI_API_KEY, 'Content-Type': 'application/json',
     }, method='POST')
+    started = time.monotonic()
     try:
         with urlopen(req, timeout=timeout or settings.OPENAI_STUDY_TIMEOUT_SECONDS) as response:
             raw = response.read(200001)
@@ -260,12 +262,14 @@ def request_structured(schema, instructions, input_data, *, timeout=None, max_ou
                     settings.OPENAI_STUDY_MODEL, 'completed' if result.get('status') == 'completed' else 'incomplete',
                     tokens['input_tokens'], tokens['output_tokens'])
         if result.get('status') != 'completed':
-            raise ValueError('Incomplete response')
+            reason = (result.get('incomplete_details') or {}).get('reason')
+            raise ValueError(f'Incomplete response: {reason}')
         text = ''.join(part.get('text', '') for item in result.get('output', []) if item.get('type') == 'message'
                        for part in item.get('content', []) if part.get('type') == 'output_text')
         content = json.loads(text)
         validate(content, schema)
         return content, tokens
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        logger.warning('study_notes_api failed (%s); content omitted', describe_failure(exc))
+        logger.warning('study_notes_api failed (%s) after %.1fs; content omitted',
+                       describe_failure(exc), time.monotonic() - started)
         raise StudyGenerationError() from None

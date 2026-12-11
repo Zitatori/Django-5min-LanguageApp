@@ -36,7 +36,11 @@ class DescribeFailureTests(SimpleTestCase):
         self.assertEqual(describe_failure(socket.timeout()), 'timeout')
         self.assertEqual(describe_failure(URLError(socket.timeout())), 'timeout')
         self.assertEqual(describe_failure(URLError('no route')), 'network_error')
-        self.assertEqual(describe_failure(ValueError('Incomplete response')), 'invalid_response')
+        self.assertEqual(describe_failure(ValueError('Incomplete response: max_output_tokens')),
+                         'invalid_response (ValueError: Incomplete response: max_output_tokens)')
+        self.assertEqual(describe_failure(KeyError('quiz')), 'invalid_response (KeyError: -)')
+        self.assertEqual(describe_failure(ValueError("invalid literal: 'my name is Aiko'")),
+                         'invalid_response (ValueError: -)')
 
 
 @override_settings(OPENAI_API_KEY='test-key')
@@ -48,3 +52,13 @@ class StudyNotesLogTests(SimpleTestCase):
             with self.assertRaises(StudyGenerationError):
                 request_structured({'type': 'object'}, 'x', {'a': 1})
         self.assertIn('http_status=429 type=insufficient_quota', logs.output[0])
+        self.assertIn('s; content omitted', logs.output[0])
+
+    def test_cut_off_response_logs_the_reason(self):
+        body = json.dumps({'status': 'incomplete', 'incomplete_details': {'reason': 'max_output_tokens'},
+                           'usage': {'input_tokens': 10, 'output_tokens': 3600}}).encode()
+        with patch('core.services.study_notes.urlopen', return_value=io.BytesIO(body)), \
+                self.assertLogs('core.services.study_notes', 'INFO') as logs:
+            with self.assertRaises(StudyGenerationError):
+                request_structured({'type': 'object'}, 'x', {'a': 1})
+        self.assertIn('Incomplete response: max_output_tokens', logs.output[-1])
