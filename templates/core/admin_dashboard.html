@@ -571,7 +571,7 @@
   {% if recent_matches %}
   <table class="table">
     <thead>
-      <tr><th>Student</th><th>Tutor</th><th>Language</th><th>Rating</th><th>Start</th><th>End</th><th>Notes</th></tr>
+      <tr><th>Student</th><th>Tutor</th><th>Language</th><th>Rating</th><th>Start</th><th>End</th><th>Extended</th><th>Notes</th></tr>
     </thead>
     <tbody>
       {% for match in recent_matches %}
@@ -598,6 +598,7 @@
         </td>
         <td style="font-size:12px; color:var(--ink-soft);">{{ match.started_at|date:"Y-m-d H:i" }}</td>
         <td style="font-size:12px; color:var(--ink-soft);">{% if match.end_at %}{{ match.end_at|date:"H:i" }}{% else %}<span class="pt-none">—</span>{% endif %}</td>
+        <td class="match-extended">{% if match.extension_count %}<strong>⏱ {{ match.extension_count }}×</strong>{% else %}<span class="pt-none">—</span>{% endif %}</td>
         <td>
           <a class="notes-btn" href="{% url 'admin_match_lesson_records' match.id %}">{% trans "All lesson notes" %}</a>
         </td>
@@ -627,6 +628,7 @@
         </td>
         <td style="font-size:12px; color:var(--ink-soft);">{{ match.started_at|date:"Y-m-d H:i" }}</td>
         <td style="font-size:12px; color:var(--ink-soft);">{% if match.end_at %}{{ match.end_at|date:"H:i" }}{% else %}<span class="pt-none">—</span>{% endif %}</td>
+        <td class="match-extended">{% if match.extension_count %}<strong>⏱ {{ match.extension_count }}×</strong>{% else %}<span class="pt-none">—</span>{% endif %}</td>
         <td>
           <a class="notes-btn" href="{% url 'admin_match_lesson_records' match.id %}">{% trans "All lesson notes" %}</a>
         </td>
