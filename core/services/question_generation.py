@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from core.models import ConversationNote
+from core.services.openai_errors import describe_failure
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ def request_questions(language, level, history, previous_questions=None):
         return questions
     except (HTTPError, URLError, TimeoutError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         # Never log request headers, response bodies, student history, or credentials.
+        logger.warning('question_generation_api failed (%s)', describe_failure(exc))
         raise QuestionGenerationError('Question generation unavailable') from None
 
 

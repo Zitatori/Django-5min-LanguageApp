@@ -232,3 +232,18 @@ class NextTutorTests(ContinuationFixture, TestCase):
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
         self.assertContains(page, 'id="extend-accept"')
         self.assertNotContains(page, 'id="extend-btn"')
+
+
+class AdminExtensionCountTests(ContinuationFixture, TestCase):
+    def test_match_history_shows_how_many_times_a_lesson_was_extended(self):
+        self.match.end_at = timezone.now()-timedelta(seconds=5)
+        self.match.extension_count = 2
+        self.match.save()
+        self.client.force_login(User.objects.create_user('history-admin', is_staff=True))
+        page = self.client.get(reverse('admin_dashboard'))
+        self.assertContains(page, '<th>Extended</th>', html=True)
+        self.assertContains(page, '<td class="match-extended"><strong>⏱ 2×</strong></td>', html=True)
+        self.match.extension_count = 0
+        self.match.save()
+        page = self.client.get(reverse('admin_dashboard'))
+        self.assertNotContains(page, '⏱ 0×')
