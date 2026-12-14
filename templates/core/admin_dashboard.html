@@ -304,6 +304,7 @@
         <th>Gold</th>
         <th>Status</th>
         <th>Languages</th>
+        <th>Learning</th>
         <th></th>
       </tr>
     </thead>
@@ -375,6 +376,7 @@
             —
           {% endif %}
         </td>
+        <td class="user-learning">{% for lang in u.studentprofile.learning_languages.all %}{% include "core/_admin_lang_tag.html" %}{% empty %}<span class="pt-none">—</span>{% endfor %}</td>
         <td style="white-space:nowrap;">
           <button class="edit-btn" onclick="openModal({{ u.id }}, '{{ u|display_name|escapejs }}', [{% if u.tutorprofile %}{% for l in u.tutorprofile.languages.all %}{{ l.id }},{% endfor %}{% endif %}], {% if u.tutorprofile and u.tutorprofile.is_hourly_paid %}true{% else %}false{% endif %})">Edit</button>
           <button class="history-btn" onclick="openHistoryModal({{ u.id }}, '{{ u|display_name|escapejs }}')">History</button>
@@ -453,6 +455,7 @@
             {% endfor %}
           {% else %}—{% endif %}
         </td>
+        <td class="user-learning">{% for lang in u.studentprofile.learning_languages.all %}{% include "core/_admin_lang_tag.html" %}{% empty %}<span class="pt-none">—</span>{% endfor %}</td>
         <td style="white-space:nowrap;">
           <button class="edit-btn" onclick="openModal({{ u.id }}, '{{ u|display_name|escapejs }}', [{% if u.tutorprofile %}{% for l in u.tutorprofile.languages.all %}{{ l.id }},{% endfor %}{% endif %}], {% if u.tutorprofile and u.tutorprofile.is_hourly_paid %}true{% else %}false{% endif %})">Edit</button>
           <button class="history-btn" onclick="openHistoryModal({{ u.id }}, '{{ u|display_name|escapejs }}')">History</button>

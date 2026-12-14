@@ -40,7 +40,7 @@ def admin_dashboard(request):
     users = (
         User.objects
         .select_related('userprofile', 'tutorprofile', 'point_balance', 'gold_membership')
-        .prefetch_related('tutorprofile__languages')
+        .prefetch_related('tutorprofile__languages', 'studentprofile__learning_languages')
         .annotate(
             is_online_sort=Case(
                 When(tutorprofile__is_online=True, then=Value(1)),
