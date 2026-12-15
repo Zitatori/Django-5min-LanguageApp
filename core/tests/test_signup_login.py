@@ -49,3 +49,26 @@ class SignupLoginTests(TestCase):
         response = self.client.post(reverse('signup'), {**self.data, 'learning_languages': ['unknown']})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(email=self.data['email']).exists())
+
+
+class SignupChannelTests(TestCase):
+    def setUp(self):
+        self.data = dict(learning_languages=['ja'], email='cw@example.com', display_name='Kenta',
+                         password1='Valid!Pass8492', password2='Valid!Pass8492')
+
+    def source(self):
+        return User.objects.get(email=self.data['email']).userprofile.referral_source
+
+    def test_crowdworks_link_is_remembered_until_signup(self):
+        self.assertEqual(self.client.get(reverse('signup') + '?from=CrowdWorks').status_code, 200)
+        self.client.post(reverse('signup'), self.data)  # the form posts without the query string
+        self.assertEqual(self.source(), 'CrowdWorks')
+        self.assertNotIn('signup_channel', self.client.session)
+
+    def test_typed_answer_is_kept_next_to_the_channel(self):
+        self.client.post(reverse('signup') + '?from=crowdworks', {**self.data, 'referral_source': 'x' * 300})
+        self.assertEqual(self.source(), ('CrowdWorks / ' + 'x' * 300)[:300])
+
+    def test_unknown_channel_is_ignored(self):
+        self.client.post(reverse('signup') + '?from=spam-site', {**self.data, 'referral_source': 'Google'})
+        self.assertEqual(self.source(), 'Google')
