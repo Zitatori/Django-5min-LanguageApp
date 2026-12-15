@@ -9,6 +9,9 @@ from core.models import StudentProfile, TutorProfile, UserProfile, LessonLanguag
 from core.models import PointBalance, PointTransaction
 
 SIGNUP_BONUS_POINTS = 2
+# Invitation links for outside channels: /signup/?from=<key>. The admin user list
+# shows the label as the user's referral source.
+SIGNUP_CHANNELS = {'crowdworks': 'CrowdWorks'}
 
 
 @transaction.atomic
@@ -22,6 +25,11 @@ def signup(request):
             pass
         if referrer:
             request.session['referral_token'] = token
+    channel = SIGNUP_CHANNELS.get((request.GET.get('from') or '').lower()) or request.session.get('signup_channel')
+    if channel in SIGNUP_CHANNELS.values():
+        request.session['signup_channel'] = channel
+    else:
+        channel = None
 
     if request.method == "POST":
         form = SignupForm(request.POST)
@@ -37,6 +45,8 @@ def signup(request):
             ])
 
             referral = referrer.username if referrer else form.cleaned_data.get("referral_source", "").strip()
+            if channel and not referrer:
+                referral = (channel if referral in ("", channel) else f"{channel} / {referral}")[:300]
             profile, _ = UserProfile.objects.get_or_create(user=user)
             if referral:
                 profile.referral_source = referral
@@ -58,6 +68,7 @@ def signup(request):
             )
 
             request.session.pop('referral_token', None)
+            request.session.pop('signup_channel', None)
             login(request, user)
             return redirect("home")
     else:
