@@ -51,7 +51,7 @@ def _clean(servers):
 
 
 def ice_servers(label=''):
-    key_id, token = settings.CLOUDFLARE_TURN_KEY_ID, settings.CLOUDFLARE_TURN_API_TOKEN
+    key_id, token = settings.CLOUDFLARE_TURN_KEY_ID.strip(), settings.CLOUDFLARE_TURN_API_TOKEN.strip()
     if not (key_id and token):
         return FALLBACK_ICE_SERVERS
     body = {'ttl': CREDENTIAL_TTL_SECONDS}

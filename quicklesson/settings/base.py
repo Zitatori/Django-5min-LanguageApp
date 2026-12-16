@@ -130,5 +130,5 @@ DISPLAY_CURRENCY_RATES = {
 
 # Cloudflare Realtime TURN relay for lesson calls. Without these the lesson room
 # falls back to the free public relay.
-CLOUDFLARE_TURN_KEY_ID = os.getenv("CLOUDFLARE_TURN_KEY_ID", "")
-CLOUDFLARE_TURN_API_TOKEN = os.getenv("CLOUDFLARE_TURN_API_TOKEN", "")
+CLOUDFLARE_TURN_KEY_ID = os.getenv("CLOUDFLARE_TURN_KEY_ID", "").strip()  # pasted values often carry a trailing newline
+CLOUDFLARE_TURN_API_TOKEN = os.getenv("CLOUDFLARE_TURN_API_TOKEN", "").strip()  # pasted values often carry a trailing newline
