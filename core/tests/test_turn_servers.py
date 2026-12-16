@@ -65,3 +65,14 @@ class LessonRoomIceTests(CallFixture, TestCase):
         self.assertNotContains(page, 'long-term-token')
         self.assertNotContains(page, 'key-id')
         self.assertNotContains(page, 'openrelayproject')
+
+
+class PastedKeyTests(SimpleTestCase):
+    @override_settings(CLOUDFLARE_TURN_KEY_ID=' key-id\n', CLOUDFLARE_TURN_API_TOKEN='long-term-token\n')
+    def test_whitespace_around_pasted_values_is_ignored(self):
+        with patch('core.services.turn.urlopen', return_value=reply(CLOUDFLARE_REPLY)) as call:
+            servers = ice_servers()
+        request = call.call_args.args[0]
+        self.assertIn('/keys/key-id/credentials/', request.full_url)
+        self.assertEqual(request.get_header('Authorization'), 'Bearer long-term-token')
+        self.assertNotEqual(servers, FALLBACK_ICE_SERVERS)

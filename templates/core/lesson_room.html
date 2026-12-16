@@ -577,11 +577,13 @@ document.addEventListener('submit', function(e) {
       headers: {'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json'}, body: JSON.stringify(body),
     }).catch(() => {});
   }
-  // Bound connection waits, but let users explicitly retry.
+  // Bound connection waits, but let users explicitly retry. 60s leaves room for
+  // a partner who is slow to arrive (camera prompt, slow phone); the server
+  // keeps an unstarted match open for 120s (CONNECT_LEASE_SECONDS).
   const failRedirectUrl = "{% if request.user == match.request.student.user %}{% url 'create_request' %}{% else %}{% url 'tutor_dashboard' %}{% endif %}";
   let globalRedirectTimer = setTimeout(() => {
     if (!timerStarted) showConnectionError();
-  }, 25000);
+  }, 60000);
 
   display.textContent = "{% trans 'Waiting…' as js_label_2 %}{{ js_label_2|escapejs }}";
   function showConnectionError(message) {

@@ -70,3 +70,4 @@ class CallDiagnosticsEndpointTests(CallFixture, TestCase):
         page = self.client.get(reverse('lesson_room', args=[self.match.pk]))
         self.assertContains(page, reverse('lesson_call_diag', args=[self.match.pk]))
         self.assertContains(page, "reportDiag('failed')")
+        self.assertContains(page, '}, 60000);')
