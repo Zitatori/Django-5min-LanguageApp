@@ -124,3 +124,8 @@ DISPLAY_CURRENCY_RATES = {
     'USD': os.getenv('DISPLAY_CHF_TO_USD', '1.2'),
     'EUR': os.getenv('DISPLAY_CHF_TO_EUR', '1.1'),
 }
+
+# Cloudflare Realtime TURN relay for lesson calls. Without these the lesson room
+# falls back to the free public relay.
+CLOUDFLARE_TURN_KEY_ID = os.getenv("CLOUDFLARE_TURN_KEY_ID", "")
+CLOUDFLARE_TURN_API_TOKEN = os.getenv("CLOUDFLARE_TURN_API_TOKEN", "")

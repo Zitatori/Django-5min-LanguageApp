@@ -9,6 +9,7 @@ from django.utils.translation import gettext as _
 from core.services.learner_brief import brief_history
 from core.services.topic_suggestions import fresh_topics
 from core.forms import ConversationNoteForm
+from core.services.turn import ice_servers
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -106,6 +107,7 @@ def lesson_room(request, match_id: int):
 
     selected_level = self_level(match.request.student.user, match.request.language.code)
     context = {
+        "ice_servers": ice_servers(label=f"match-{match.pk}"),
         "conversation_phrases": conversation_phrases(match.request.language.code, selected_level) if is_student and selected_level in ("A1", "A2") else [],
         "match": match,
         "self_selected_level": selected_level,
