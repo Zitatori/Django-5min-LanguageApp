@@ -114,7 +114,10 @@ LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
     'handlers': {'study_console': {'class': 'logging.StreamHandler'}},
-    'loggers': {'core.services.study_notes': {'handlers': ['study_console'], 'level': 'INFO', 'propagate': False}},
+    'loggers': {
+        'core.services.study_notes': {'handlers': ['study_console'], 'level': 'INFO', 'propagate': False},
+        'core.services.call_diagnostics': {'handlers': ['study_console'], 'level': 'INFO', 'propagate': False},
+    },
 }
 
 # Display-only fixed exchange rates; actual payments remain manually confirmed.

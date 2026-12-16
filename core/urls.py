@@ -49,6 +49,7 @@ urlpatterns = [
     # レッスンルーム
     path("lesson/room/<int:match_id>/", views.lesson_room, name="lesson_room"),
     path("lesson/room/<int:match_id>/end/", views.lesson_end, name="lesson_end"),
+    path("lesson/room/<int:match_id>/diag/", views.lesson_call_diag, name="lesson_call_diag"),
     path("lesson/room/<int:match_id>/continue-options/", views.lesson_continue_options, name="lesson_continue_options"),
     path("lesson/room/<int:match_id>/extend/", views.lesson_extend, name="lesson_extend"),
     path("lesson/room/<int:match_id>/next-tutor/", views.lesson_next_tutor, name="lesson_next_tutor"),
