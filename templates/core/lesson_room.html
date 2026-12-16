@@ -535,6 +535,48 @@ document.addEventListener('submit', function(e) {
   let audioUnlockButton   = null;  // ブラウザが音声付き自動再生を拒否した時の復旧ボタン
   let callEnded = false;
   let connectionFailed = false;
+
+  // ── Connection diagnostics ──
+  // Counts and states only (no IP addresses, no media), sent once when the call
+  // connects and once when it fails, so a failing user's logs show where it stopped.
+  const diag = {
+    relay_configured: config_has_relay(), ws: 'connecting', media: 'pending',
+    sent: {}, recv: {}, local: {}, remote: {}, ice: [], pc: [], started: Date.now(),
+  };
+  const diagSent = {};
+  function config_has_relay() {
+    try { return JSON.parse(document.getElementById("ice-servers").textContent)
+            .some(s => [].concat(s.urls).some(u => /^turns?:/.test(u) && !/openrelay/.test(u))) ? 'cloudflare' : 'public'; }
+    catch (e) { return 'unknown'; }
+  }
+  function candidateType(text) { const m = /\btyp (\w+)/.exec(text || ''); return m ? m[1] : 'unknown'; }
+  function bump(bucket, key) { bucket[key] = (bucket[key] || 0) + 1; }
+  function pushState(list, state) { if (list[list.length - 1] !== state && list.length < 12) list.push(state); }
+  async function selectedPair() {
+    try {
+      const stats = await peerConnection.getStats();
+      let pair = null;
+      stats.forEach(r => { if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId); });
+      if (!pair) stats.forEach(r => { if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') pair = r; });
+      if (!pair) return null;
+      const local = stats.get(pair.localCandidateId) || {}, remote = stats.get(pair.remoteCandidateId) || {};
+      return {local: local.candidateType, remote: remote.candidateType, protocol: local.protocol, relay_protocol: local.relayProtocol};
+    } catch (e) { return null; }
+  }
+  async function reportDiag(outcome) {
+    if (diagSent[outcome]) return;
+    diagSent[outcome] = true;
+    const body = Object.assign({}, diag, {
+      outcome, seconds: Math.round((Date.now() - diag.started) / 1000), reconnects: reconnectAttempts,
+      role: "{{ is_student|yesno:'student,tutor' }}", ua: navigator.userAgent.slice(0, 200),
+      pair: outcome === 'connected' && peerConnection ? await selectedPair() : null,
+    });
+    delete body.started;
+    fetch("{% url 'lesson_call_diag' match.id %}", {
+      method: 'POST', credentials: 'same-origin', keepalive: true,
+      headers: {'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json'}, body: JSON.stringify(body),
+    }).catch(() => {});
+  }
   // Bound connection waits, but let users explicitly retry.
   const failRedirectUrl = "{% if request.user == match.request.student.user %}{% url 'create_request' %}{% else %}{% url 'tutor_dashboard' %}{% endif %}";
   let globalRedirectTimer = setTimeout(() => {
@@ -545,6 +587,7 @@ document.addEventListener('submit', function(e) {
   function showConnectionError(message) {
     if (callEnded || connectionFailed) return;
     connectionFailed = true;
+    reportDiag('failed');
     document.getElementById('connection-error-text').textContent = message || "{% trans 'Connection could not be established. Check your connection and camera permissions, then retry or choose another tutor.' as js_label_3 %}{{ js_label_3|escapejs }}";
     document.getElementById('connection-error').hidden = false;
     cleanupCall();
@@ -972,6 +1015,7 @@ document.addEventListener('submit', function(e) {
 
     peerConnection.onicecandidate = e => {
       if (e.candidate) {
+        bump(diag.local, e.candidate.type || candidateType(e.candidate.candidate));
         log('ICE', `sending: ${e.candidate.type} ${e.candidate.protocol}`);
         sendSignal({ type: "ice-candidate", candidate: e.candidate, sender: userId });
       } else {
@@ -982,12 +1026,15 @@ document.addEventListener('submit', function(e) {
     peerConnection.oniceconnectionstatechange = () => {
       if (!peerConnection) return;
       log('ICE state', peerConnection.iceConnectionState);
+      pushState(diag.ice, peerConnection.iceConnectionState);
     };
 
     peerConnection.onconnectionstatechange = () => {
       if (!peerConnection) return;
       const state = peerConnection.connectionState;
       log('PC state', `${state}  signalingState=${peerConnection.signalingState}`);
+      pushState(diag.pc, state);
+      if (state === 'connected') reportDiag('connected');
 
       if (state === 'connected') {
         if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
@@ -1023,6 +1070,7 @@ document.addEventListener('submit', function(e) {
 
   function sendSignal(data) {
     if (socket.readyState === WebSocket.OPEN) {
+      if (data.type !== 'media_heartbeat') bump(diag.sent, data.type);
       socket.send(JSON.stringify(data));
     } else {
       log('Signal', `WARN: socket not open (state=${socket.readyState}), dropping ${data.type}`);
@@ -1087,6 +1135,7 @@ document.addEventListener('submit', function(e) {
 
   async function handleIceCandidate(data) {
     if (!peerConnection) { log('ICE', 'no PC — dropping candidate'); return; }
+    bump(diag.remote, candidateType(data.candidate && data.candidate.candidate));
     const candidate = new RTCIceCandidate(data.candidate);
     log('ICE', `received: ${data.candidate.type || '?'} ${data.candidate.protocol || '?'} from ${data.sender}`);
     if (!remoteDescSet) {
@@ -1105,8 +1154,10 @@ document.addEventListener('submit', function(e) {
   // ── WebSocket ──
   socket.onopen = async () => {
     log('WS', 'connected');
+    diag.ws = 'open';
     try {
       await startLocalMedia();
+      diag.media = 'ok';
       localMediaReady = true;
       log('WS', 'sending join');
       sendSignal({ type: "join", sender: userId });
@@ -1118,6 +1169,7 @@ document.addEventListener('submit', function(e) {
       }
     } catch(e) {
       log('getUserMedia', 'FAILED:', e.name, e.message);
+      if (diag.media === 'pending') diag.media = e.name || 'error';
       let msg = "{% trans 'Could not access camera/microphone.' as js_label_4 %}{{ js_label_4|escapejs }}";
       if (e.name === "NotAllowedError" || e.name === "PermissionDeniedError") {
         msg = "{% trans 'Camera/microphone permission was denied. Please allow access in your browser settings and reload.' as js_label_5 %}{{ js_label_5|escapejs }}";
@@ -1139,8 +1191,8 @@ document.addEventListener('submit', function(e) {
     }
   };
 
-  socket.onerror = () => showConnectionError("{% trans 'The call server could not be reached. Please check your connection and retry.' as js_label_9 %}{{ js_label_9|escapejs }}");
-  socket.onclose = () => { if (!callEnded && !connectionFailed) showConnectionError(); };
+  socket.onerror = () => { diag.ws = 'error'; showConnectionError("{% trans 'The call server could not be reached. Please check your connection and retry.' as js_label_9 %}{{ js_label_9|escapejs }}"); };
+  socket.onclose = () => { if (diag.ws === 'open') diag.ws = 'closed'; if (!callEnded && !connectionFailed) showConnectionError(); };
   socket.onmessage = async e => {
     const data = JSON.parse(e.data);
     if (data.sender === userId) return;

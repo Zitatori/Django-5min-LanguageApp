@@ -10,6 +10,8 @@ from core.services.learner_brief import brief_history
 from core.services.topic_suggestions import fresh_topics
 from core.forms import ConversationNoteForm
 from core.services.turn import ice_servers
+from core.services.call_diagnostics import log_call_diagnostics
+import json
 
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
@@ -125,6 +127,25 @@ def lesson_room(request, match_id: int):
     }
 
     return render(request, "core/lesson_room.html", context)
+
+
+@login_required
+@require_POST
+def lesson_call_diag(request, match_id: int):
+    """Logs where a lesson call connected or failed, for the two people in it."""
+    match = get_object_or_404(QuickLessonMatch.objects.select_related('request__student', 'tutor'), id=match_id)
+    if request.user.pk not in (match.request.student.user_id, match.tutor.user_id):
+        return HttpResponseForbidden()
+    if len(request.body) > 4000:
+        return JsonResponse({'ok': False}, status=413)
+    try:
+        data = json.loads(request.body)
+    except ValueError:
+        return JsonResponse({'ok': False}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({'ok': False}, status=400)
+    log_call_diagnostics(match.pk, data)
+    return JsonResponse({'ok': True})
 
 
 @login_required
