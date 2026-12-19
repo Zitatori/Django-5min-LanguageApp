@@ -20,3 +20,13 @@ class AdminLearningLanguagesTests(TestCase):
         self.assertContains(page, '<td class="user-learning"><span class="lang-tag tag-fr">French</span>'
                                   '<span class="lang-tag tag-es">Spanish</span></td>', html=True)
         self.assertContains(page, '<td class="user-learning"><span class="pt-none">—</span></td>', html=True)
+
+    def test_user_list_shows_the_whole_email(self):
+        User.objects.create_user('long-mail', email='someone.with.a.long.address@example-mail.com')
+        self.client.force_login(User.objects.create_user('admin-viewer', is_staff=True))
+
+        page = self.client.get(reverse('admin_dashboard')).content.decode()
+
+        cell = page[page.index('someone.with.a.long.address@example-mail.com') - 200:page.index('someone.with.a.long.address')]
+        self.assertIn('class="user-email"', cell)
+        self.assertNotIn('ellipsis', cell)
