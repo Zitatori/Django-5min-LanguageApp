@@ -2095,3 +2095,13 @@ msgstr "Prolongation (tuteur)"
 
 #~ msgid "Languages I can teach"
 #~ msgstr "Langues que je peux enseigner"
+
+msgid "Administrator view. If a tutor forgot their note, you can write it for them."
+msgstr "Vue administrateur. Si un tuteur a oublié sa note, vous pouvez l'écrire à sa place."
+
+msgid "Write the note for the tutor"
+msgstr "Écrire la note à la place du tuteur"
+
+#, python-format
+msgid "Admin: you are writing this note on behalf of %(tutor)s. It is saved as their note for this lesson."
+msgstr "Administration : vous écrivez cette note au nom de %(tutor)s. Elle est enregistrée comme sa note pour cette leçon."

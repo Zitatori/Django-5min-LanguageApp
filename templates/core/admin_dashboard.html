@@ -318,7 +318,7 @@
           {% if u.first_name and not u|has_generated_username %}<br><span style="font-size:11px; color:var(--ink-soft); margin-left:20px;">{{ u.first_name }}</span>{% endif %}
           {% if u.userprofile.referral_source %}<br><span style="font-size:11px; color:var(--blue); margin-left:20px;" title="{{ u.userprofile.referral_source }}">📍 {{ u.userprofile.referral_source|truncatechars:30 }}</span>{% endif %}
         </td>
-        <td style="font-size:12px; color:var(--ink-soft); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ u.email|default:"—" }}</td>
+        <td class="user-email" style="font-size:12px; color:var(--ink-soft); min-width:170px; max-width:220px; overflow-wrap:anywhere;">{{ u.email|default:"—" }}</td>
         <td>
           {% if u.is_staff %}
             <span class="role-admin">Admin</span>
@@ -415,7 +415,7 @@
           {% if u.first_name and not u|has_generated_username %}<br><span style="font-size:11px; color:var(--ink-soft); margin-left:20px;">{{ u.first_name }}</span>{% endif %}
           {% if u.userprofile.referral_source %}<br><span style="font-size:11px; color:var(--blue); margin-left:20px;" title="{{ u.userprofile.referral_source }}">📍 {{ u.userprofile.referral_source|truncatechars:30 }}</span>{% endif %}
         </td>
-        <td style="font-size:12px; color:var(--ink-soft); max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ u.email|default:"—" }}</td>
+        <td class="user-email" style="font-size:12px; color:var(--ink-soft); min-width:170px; max-width:220px; overflow-wrap:anywhere;">{{ u.email|default:"—" }}</td>
         <td>
           {% if u.is_staff %}<span class="role-admin">Admin</span>
           {% elif u.tutorprofile %}<span class="role-tutor">Tutor</span>

@@ -2423,3 +2423,12 @@ msgstr "D j"
 msgid "Swiss time"
 msgstr "Swiss time"
 
+msgid "Administrator view. If a tutor forgot their note, you can write it for them."
+msgstr "Administrator view. If a tutor forgot their note, you can write it for them."
+
+msgid "Write the note for the tutor"
+msgstr "Write the note for the tutor"
+
+#, python-format
+msgid "Admin: you are writing this note on behalf of %(tutor)s. It is saved as their note for this lesson."
+msgstr "Admin: you are writing this note on behalf of %(tutor)s. It is saved as their note for this lesson."

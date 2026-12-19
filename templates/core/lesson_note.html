@@ -15,6 +15,10 @@
     {% endwith %}
   </section>
 
+  {% if on_behalf %}
+  <p class="card nt-on-behalf" role="note">🛡️ {% blocktrans with tutor=match.tutor.user|display_name %}Admin: you are writing this note on behalf of {{ tutor }}. It is saved as their note for this lesson.{% endblocktrans %}</p>
+  {% endif %}
+
   <div class="nt-split">
   <section class="card nt-form-card" aria-labelledby="nt-title">
     <form method="post" id="note-form">
@@ -102,6 +106,7 @@
   .nt-avatar { width: 56px; height: 56px; font-size: 22px; }
   .nt-head-text { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
   .note-username { color: var(--ink-soft); font-size: 15px; font-weight: 700; }
+  .nt-on-behalf { margin: 0; padding: 12px 16px; font-weight: 800; background: var(--sun, #ffe27a); }
   .nt-lang { padding: 4px 12px; background: var(--cloud); border: 2px solid var(--ink); border-radius: var(--r-pill); font-weight: 900; white-space: nowrap; }
   .nt-lang.ja { background: var(--lang-ja); }
   .nt-lang.en { background: var(--lang-en); }
