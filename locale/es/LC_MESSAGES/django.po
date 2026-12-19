@@ -2070,3 +2070,13 @@ msgstr "Extensión (tutor)"
 
 #~ msgid "Languages I can teach"
 #~ msgstr "Idiomas que puedo enseñar"
+
+msgid "Administrator view. If a tutor forgot their note, you can write it for them."
+msgstr "Vista para administradores. Si un tutor olvidó su nota, puedes escribirla por él."
+
+msgid "Write the note for the tutor"
+msgstr "Escribir la nota por el tutor"
+
+#, python-format
+msgid "Admin: you are writing this note on behalf of %(tutor)s. It is saved as their note for this lesson."
+msgstr "Administración: estás escribiendo esta nota en nombre de %(tutor)s. Se guarda como su nota de esta clase."

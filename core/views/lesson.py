@@ -212,9 +212,16 @@ def lesson_rating(request, match_id: int):
     return render(request, "core/lesson_rating.html", {"match": match, "back_url": back, "learning_progress": learning_progress(request.user, match.request.language.code), "full_lesson": (match.end_at-match.started_at).total_seconds() >= 295})
 
 
+def _is_admin(user):
+    return user.is_staff or getattr(getattr(user, 'userprofile', None), 'role', None) == 'Admin'
+
+
 @login_required
 def lesson_note(request, match_id: int):
-    """講師がレッスン後にConversation Noteを書くページ。"""
+    """講師がレッスン後にConversation Noteを書くページ。
+    Admin can also write it for any lesson, on behalf of a tutor who forgot."""
+    on_behalf = _is_admin(request.user)
+    owner = {} if on_behalf else {'tutor__user': request.user}
     match = get_object_or_404(
         QuickLessonMatch.objects.select_related(
             "request__student__user",
@@ -224,8 +231,9 @@ def lesson_note(request, match_id: int):
             "tutor",
         ),
         id=match_id,
-        tutor__user=request.user,
+        **owner,
     )
+    on_behalf = on_behalf and match.tutor.user_id != request.user.pk
     student = match.request.student
     tutor = match.tutor
 
@@ -243,6 +251,8 @@ def lesson_note(request, match_id: int):
                     conversation_not_held=data['conversation_not_held'],
                     questions_status='retired',
                 )
+        if on_behalf:
+            return redirect("admin_match_lesson_records", match_id=match.pk)
         return redirect("tutor_dashboard")
 
     previous_notes = ConversationNote.objects.filter(
@@ -254,6 +264,7 @@ def lesson_note(request, match_id: int):
         "match": match,
         "previous_notes": previous_notes,
         "form": form,
+        "on_behalf": on_behalf,
     })
 
 

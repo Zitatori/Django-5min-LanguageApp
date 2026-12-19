@@ -1932,3 +1932,13 @@ msgstr "延長（講師）"
 
 #~ msgid "Languages I can teach"
 #~ msgstr "担当できる言語"
+
+msgid "Administrator view. If a tutor forgot their note, you can write it for them."
+msgstr "管理者向け画面です。講師がメモを書き忘れたレッスンは、代わりに書けます。"
+
+msgid "Write the note for the tutor"
+msgstr "講師の代わりにメモを書く"
+
+#, python-format
+msgid "Admin: you are writing this note on behalf of %(tutor)s. It is saved as their note for this lesson."
+msgstr "管理者として %(tutor)s さんの代わりにメモを書いています。このレッスンの講師メモとして保存されます。"

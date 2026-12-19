@@ -4,7 +4,7 @@
 <div class="records">
 <a href="{% url 'admin_dashboard' %}">← {% trans "Admin Dashboard" %}</a>
 <h1>{% trans "All lesson notes" %}{% if person %} — {{ person|display_name }}{% endif %}</h1>
-<p>{% trans "Read-only administrator view" %}</p>
+<p>{% trans "Administrator view. If a tutor forgot their note, you can write it for them." %}</p>
 {% for match in page_obj %}
 <article class="card">
 <h2>#{{ match.pk }} · {{ match.request.language.name }} · {{ match.started_at|date:"Y/m/d H:i" }}</h2>
@@ -16,7 +16,8 @@
 <h4>{% trans "Private notes" %}</h4><div class="record-text">{{ match.student_private_note|default:"—" }}</div>
 </section>
 <section><h3>{% trans "Tutor entries" %}</h3>
-{% for note in match.admin_notes %}{% include "core/_admin_tutor_record.html" %}{% empty %}<p>—</p>{% endfor %}
+{% for note in match.admin_notes %}{% include "core/_admin_tutor_record.html" %}{% empty %}<p>—</p>
+{% if match.started_at %}<a class="btn write-for-tutor" href="{% url 'lesson_note' match.pk %}">✏️ {% trans "Write the note for the tutor" %}</a>{% endif %}{% endfor %}
 </section></div></article>
 {% empty %}<p>{% trans "No lesson records yet." %}</p>{% endfor %}
 {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}">← {% trans "Previous" %}</a>{% endif %}
