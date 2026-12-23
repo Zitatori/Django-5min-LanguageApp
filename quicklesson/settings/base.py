@@ -108,7 +108,9 @@ OPENAI_QUESTION_MODEL = os.getenv("OPENAI_QUESTION_MODEL", "gpt-4.1-mini")
 # AI study notes: reusable existing key, independent configurable model and bounds.
 OPENAI_STUDY_MODEL = os.getenv('OPENAI_STUDY_MODEL', 'gpt-4.1-mini')
 OPENAI_STUDY_MAX_OUTPUT_TOKENS = min(6000, max(1000, int(os.getenv('OPENAI_STUDY_MAX_OUTPUT_TOKENS', '3600'))))
-OPENAI_STUDY_TIMEOUT_SECONDS = min(20, max(1, int(os.getenv('OPENAI_STUDY_TIMEOUT_SECONDS', '20'))))
+# A two-lesson sheet takes about 25-30 seconds and a full 3600-token one about a minute.
+# Stay under Render's 100-second limit on a web request.
+OPENAI_STUDY_TIMEOUT_SECONDS = min(90, max(1, int(os.getenv('OPENAI_STUDY_TIMEOUT_SECONDS', '75'))))
 
 LOGGING = {
     'version': 1,
