@@ -86,7 +86,7 @@ def study_notes(request):
                     if not history:
                         error = _('No lesson notes are available for this language yet. Complete a lesson and save notes first.')
                     else:
-                        # Recover abandoned claims after a worker restart. Normal calls time out within 20 seconds.
+                        # Recover abandoned claims after a worker restart. Normal calls time out within 90 seconds.
                         StudyNote.objects.filter(user=request.user, status='generating', created_at__lt=timezone.now()-timedelta(minutes=5)).update(status='failed', finished_at=timezone.now())
                         try:
                             with transaction.atomic():

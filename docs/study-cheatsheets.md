@@ -15,7 +15,7 @@ Uses the existing Responses API transport and settings. No new API key or packag
 - `OPENAI_API_KEY`
 - `OPENAI_STUDY_MODEL` (existing default `gpt-4.1-mini`)
 - `OPENAI_STUDY_MAX_OUTPUT_TOKENS` (default 3600)
-- `OPENAI_STUDY_TIMEOUT_SECONDS` (default 20, shared budget for generation and review)
+- `OPENAI_STUDY_TIMEOUT_SECONDS` (default 75, shared budget for generation and review)
 
 Generation returns strict JSON, not executable markup. A second short model request independently checks grounding, difficulty, reading correspondence, privacy and recommendations. Logs contain model/status/token totals, never prompts, notes, keys or output. Both calls count towards API costs.
 

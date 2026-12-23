@@ -131,7 +131,7 @@ Configuration (existing `OPENAI_API_KEY` is reused; never commit its value):
 | `OPENAI_API_KEY` | Existing server secret | OpenAI credential |
 | `OPENAI_STUDY_MODEL` | `gpt-4.1-mini` | Responses API model supporting strict structured output |
 | `OPENAI_STUDY_MAX_OUTPUT_TOKENS` | `3600` | Output ceiling (clamped to 1000–6000) |
-| `OPENAI_STUDY_TIMEOUT_SECONDS` | `20` | HTTP timeout (clamped to 1–20 seconds) |
+| `OPENAI_STUDY_TIMEOUT_SECONDS` | `75` | HTTP timeout (clamped to 1–90 seconds) |
 
 Deploy with the existing build script (`migrate`, `collectstatic`, `compilemessages`).
 For local setup run `python manage.py migrate`. Migration `0026_study_notes` adds only
