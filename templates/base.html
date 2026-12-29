@@ -253,6 +253,37 @@
 })();
 </script>
 {% endif %}
+{% if analytics_signup_completed and user.is_authenticated and url_name == 'home' %}
+<script id="ql-signup-completed">
+(function () {
+  'use strict';
+  if (location.hostname !== 'app.quicklesson5min.com' || location.pathname !== '/') return;
+  const id = 'G-7W7G2KV7LV';
+  try {
+    const saved = JSON.parse(localStorage.getItem('ql_analytics_consent_v1'));
+    if (!saved || saved.value !== 'yes' || !(saved.expires > Date.now())) return;
+  } catch (_) { return; }
+  window['ga-disable-' + id] = false;
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function () { window.dataLayer.push(arguments); };
+  const denied = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+  gtag('consent', 'default', denied);
+  gtag('consent', 'update', { ...denied, analytics_storage: 'granted' });
+  gtag('js', new Date());
+  gtag('config', id, {
+    allow_google_signals: false, allow_ad_personalization_signals: false,
+    cookie_expires: 15552000, cookie_update: false, cookie_flags: 'SameSite=Lax;Secure',
+    page_location: location.origin + '/signup/complete/',
+    page_referrer: '', page_title: 'QuickLesson signup complete', send_page_view: false
+  });
+  gtag('event', 'sign_up', { method: 'website' });
+  const tag = document.createElement('script');
+  tag.async = true;
+  tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+  document.head.appendChild(tag);
+})();
+</script>
+{% endif %}
 </body>
 {% endwith %}
 </html>
