@@ -185,7 +185,7 @@
   const key = 'ql_analytics_consent_v1';
   const panel = document.getElementById('ql-analytics-panel');
   const settings = document.getElementById('ql-analytics-settings');
-  const hosts = ['quicklesson5min.com', 'www.quicklesson5min.com'];
+  const hosts = ['app.quicklesson5min.com', 'quicklesson5min.com', 'www.quicklesson5min.com'];
   if (!hosts.includes(location.hostname)) return;
   const track = panel.dataset.track === 'yes' && ['/', '/signup/'].includes(location.pathname);
   let started = false;
