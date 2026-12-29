@@ -70,6 +70,8 @@ def signup(request):
             request.session.pop('referral_token', None)
             request.session.pop('signup_channel', None)
             login(request, user)
+            # One-time marker consumed by the first authenticated home response.
+            request.session["ql_signup_completed"] = True
             return redirect("home")
     else:
         form = SignupForm(initial={"referral_source": (referrer.first_name or referrer.username) if referrer else ""})
