@@ -155,6 +155,104 @@
   {% endif %}
 
 </div>
+{# Optional analytics on public marketing pages only; never on lesson or admin pages. #}
+{% if url_name == 'privacy' or not user.is_authenticated and url_name == 'home' or not user.is_authenticated and url_name == 'signup' %}
+<style>
+  #ql-analytics-panel { position: fixed; z-index: 1100; right: 12px; bottom: 16px; width: min(380px, calc(100% - 24px)); padding: 16px; background: #fff; color: #17254a; border: 1px solid #d5dbea; border-radius: 16px; box-shadow: 0 8px 28px #17254a26; font: 14px/1.55 system-ui, sans-serif; box-sizing: border-box; }
+  #ql-analytics-panel p { margin: 0 0 10px; }
+  #ql-analytics-panel button, #ql-analytics-settings { font: inherit; cursor: pointer; color: #17254a; background: #fff; border: 1px solid #8491ae; border-radius: 10px; padding: 9px 14px; }
+  #ql-analytics-panel a { color: #2455b9; text-decoration: underline; }
+  #ql-analytics-settings { position: fixed; z-index: 1099; right: 12px; bottom: 12px; font-size: 12px; }
+  #ql-analytics-panel[hidden], #ql-analytics-settings[hidden] { display: none !important; }
+  {% if user.is_authenticated %}#ql-analytics-panel, #ql-analytics-settings { bottom: 90px; }{% endif %}
+</style>
+<section id="ql-analytics-panel" aria-label="Analytics preferences" hidden data-track="{% if not user.is_authenticated and url_name != 'privacy' %}yes{% else %}no{% endif %}">
+  {% with lang=request.LANGUAGE_CODE %}
+  <p><strong>{% if lang == 'ja' %}アクセス解析{% elif lang == 'fr' %}Mesure d’audience{% elif lang == 'es' %}Analítica web{% else %}Website analytics{% endif %}</strong></p>
+  <p>{% if lang == 'ja' %}サイト改善のため、Google Analyticsで公開ページの閲覧状況やおおよその国・流入元を計測してもよろしいですか？拒否してもサービスを利用できます。{% elif lang == 'fr' %}Google Analytics mesure les visites des pages publiques, le pays approximatif et la provenance pour améliorer le site. Vous pouvez refuser sans perdre l’accès au service.{% elif lang == 'es' %}Google Analytics mide las visitas a páginas públicas, el país aproximado y la procedencia para mejorar el sitio. Puedes rechazarlo sin perder acceso al servicio.{% else %}Google Analytics measures public page visits, approximate country and traffic sources to improve the site. You can decline and still use the service.{% endif %}</p>
+  <p><a href="{% url 'privacy' %}">{% if lang == 'ja' %}プライバシーポリシー{% elif lang == 'fr' %}Confidentialité{% elif lang == 'es' %}Privacidad{% else %}Privacy policy{% endif %}</a></p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button id="ql-analytics-accept" type="button">{% if lang == 'ja' %}許可する{% elif lang == 'fr' %}Accepter{% elif lang == 'es' %}Aceptar{% else %}Accept{% endif %}</button>
+    <button id="ql-analytics-decline" type="button">{% if lang == 'ja' %}拒否する{% elif lang == 'fr' %}Refuser{% elif lang == 'es' %}Rechazar{% else %}Decline{% endif %}</button>
+  </div>
+  {% endwith %}
+</section>
+<button id="ql-analytics-settings" type="button" hidden>{% if request.LANGUAGE_CODE == 'ja' %}解析設定{% elif request.LANGUAGE_CODE == 'fr' %}Préférences d’audience{% elif request.LANGUAGE_CODE == 'es' %}Preferencias de analítica{% else %}Analytics preferences{% endif %}</button>
+<script>
+(function () {
+  'use strict';
+  const id = 'G-7W7G2KV7LV';
+  const key = 'ql_analytics_consent_v1';
+  const panel = document.getElementById('ql-analytics-panel');
+  const settings = document.getElementById('ql-analytics-settings');
+  const hosts = ['quicklesson5min.com', 'www.quicklesson5min.com'];
+  if (!hosts.includes(location.hostname)) return;
+  const track = panel.dataset.track === 'yes' && ['/', '/signup/'].includes(location.pathname);
+  let started = false;
+  let consent = null;
+  const denied = { analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved && saved.expires > Date.now() && ['yes', 'no'].includes(saved.value)) consent = saved.value;
+  } catch (_) { /* storage unavailable: default to no analytics */ }
+  window['ga-disable-' + id] = true;
+  function start() {
+    if (started || !track || consent !== 'yes') return;
+    started = true;
+    window['ga-disable-' + id] = false;
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    gtag('consent', 'default', denied);
+    gtag('consent', 'update', { ...denied, analytics_storage: 'granted' });
+    gtag('js', new Date());
+    const page = new URL(location.origin + location.pathname);
+    const actual = new URL(location.href);
+    ['utm_source', 'utm_medium', 'utm_campaign'].forEach(function (name) {
+      const value = actual.searchParams.get(name);
+      if (value && /^[A-Za-z][A-Za-z0-9_-]{0,59}$/.test(value)) page.searchParams.set(name, value);
+    });
+    let referrer = '';
+    try { if (document.referrer) referrer = new URL(document.referrer).origin + '/'; } catch (_) {}
+    gtag('config', id, {
+      allow_google_signals: false, allow_ad_personalization_signals: false,
+      cookie_expires: 15552000, cookie_update: false, cookie_flags: 'SameSite=Lax;Secure',
+      page_location: page.href, page_referrer: referrer, send_page_view: true
+    });
+    const tag = document.createElement('script');
+    tag.async = true;
+    tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(id);
+    document.head.appendChild(tag);
+  }
+  function stop() {
+    window['ga-disable-' + id] = true;
+    document.cookie.split(';').forEach(function (entry) {
+      const name = entry.split('=')[0].trim();
+      if (!/^_ga(?:_|$)/.test(name)) return;
+      document.cookie = name + '=;Max-Age=0;path=/;Secure;SameSite=Lax';
+      document.cookie = name + '=;Max-Age=0;path=/;domain=quicklesson5min.com;Secure;SameSite=Lax';
+    });
+    if (started) location.reload();
+  }
+  function showChoice() { panel.hidden = false; settings.hidden = true; }
+  function showSettings() { panel.hidden = true; settings.hidden = false; }
+  function choose(value) {
+    consent = value;
+    try { localStorage.setItem(key, JSON.stringify({ value: value, expires: Date.now() + 15552000000 })); } catch (_) {}
+    showSettings();
+    if (value === 'yes') start(); else stop();
+  }
+  document.getElementById('ql-analytics-accept').addEventListener('click', function () { choose('yes'); });
+  document.getElementById('ql-analytics-decline').addEventListener('click', function () { choose('no'); });
+  settings.addEventListener('click', showChoice);
+  window.addEventListener('storage', function (event) {
+    if (event.key === key && started) {
+      try { if (JSON.parse(event.newValue)?.value !== 'yes') stop(); } catch (_) { stop(); }
+    }
+  });
+  if (consent === null) showChoice(); else { showSettings(); if (consent === 'yes') start(); }
+})();
+</script>
+{% endif %}
 </body>
 {% endwith %}
 </html>
