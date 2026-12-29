@@ -23,6 +23,16 @@ class SignupLoginTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(int(self.client.session['_auth_user_id']), user.pk)
 
+    def test_signup_conversion_marker_is_only_rendered_once(self):
+        response = self.client.post(reverse('signup'), self.data)
+        self.assertRedirects(response, reverse('home'), fetch_redirect_response=False)
+        self.assertTrue(self.client.session.get('ql_signup_completed'))
+        self.assertContains(self.client.get(reverse('home')), 'id="ql-signup-completed"')
+        self.assertNotIn('ql_signup_completed', self.client.session)
+        self.assertNotContains(self.client.get(reverse('home')), 'id="ql-signup-completed"')
+        self.client.logout()
+        self.assertNotContains(self.client.get(reverse('home')), 'id="ql-signup-completed"')
+
     def test_required_fields_and_duplicate_email(self):
         for field in ['email', 'display_name', 'learning_languages']:
             form = SignupForm({**self.data, field: ' '})
@@ -49,6 +59,7 @@ class SignupLoginTests(TestCase):
         response = self.client.post(reverse('signup'), {**self.data, 'learning_languages': ['unknown']})
         self.assertEqual(response.status_code, 200)
         self.assertFalse(User.objects.filter(email=self.data['email']).exists())
+        self.assertNotIn('ql_signup_completed', self.client.session)
 
 
 class SignupChannelTests(TestCase):
